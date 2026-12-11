@@ -29,8 +29,9 @@ jobs:
           version: '1.11.9'
       - run: python -m pip install -r requirements-dev.txt
       - run: python -m pytest
+        env:
+          COURSE_TEST_SITE: site
       - run: python tools/course.py build --languages pt-BR en es-419 --output preview
-      - run: python tools/course.py build
       - uses: actions/upload-artifact@v4
         if: always()
         with:
