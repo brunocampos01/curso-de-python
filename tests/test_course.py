@@ -39,8 +39,8 @@ def run(*args):
                           cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
 
 
-def build(tree, site, *languages):
-    args = ["build", "--content", tree, "--output", site]
+def build(tree, site, *languages, asset_ref="main"):
+    args = ["build", "--content", tree, "--output", site, "--asset-ref", asset_ref]
     if languages:
         args.extend(["--languages", *languages])
     result = run(*args)
@@ -51,9 +51,9 @@ def page(site, slug):
     return (site / slug / "index.html").read_text(encoding="utf-8")
 
 
-def assert_local_assets(site):
+def assert_local_assets(site, asset_base=RAW):
     def check(url):
-        assert not urlsplit(url).netloc or url.startswith(RAW + "/course/"), (file, url)
+        assert not urlsplit(url).netloc or url.startswith(asset_base + "/course/"), (file, url)
 
     class AssetParser(HTMLParser):
         def handle_starttag(self, tag, attributes):
@@ -78,7 +78,10 @@ def test_multilingual_course(tmp_path):
     first = notebook(tree, "pt-BR", FIRST, "Primeira aula", "[Próxima](02-example.ipynb) e $x^2$.",
                      "raise RuntimeError('never executed by the build')")
     second = notebook(tree, "pt-BR", SECOND, "Segunda aula")
-    notebook(tree, "pt-BR", THIRD, "Terceira aula")
+    figure = Path(THIRD).parent / "figure.svg"
+    image = f"course/pt-BR/{figure.as_posix()}"
+    notebook(tree, "pt-BR", THIRD, "Terceira aula", f"![Figura]({RAW}/{image})")
+    (tree / "pt-BR" / figure).write_text('<svg xmlns="http://www.w3.org/2000/svg"/>', encoding="utf-8")
     current = notebook(tree, "en", FIRST, "First lesson")
     outdated = notebook(tree, "en", SECOND, "Second lesson")
     assert run("stamp", first, current).returncode == 0
@@ -90,7 +93,8 @@ def test_multilingual_course(tmp_path):
     contents.cells[-1].source = "print(2)"
     nbformat.write(contents, second)
 
-    result, problems = build(tree, site, "pt-BR", "en", "es-419")
+    revision = "0123456789abcdef0123456789abcdef01234567"
+    result, problems = build(tree, site, "pt-BR", "en", "es-419", asset_ref=revision)
     assert result.returncode == 0, result.stdout + result.stderr
     assert [(p["code"], p["path"], p["severity"]) for p in problems] == [
         ("outdated-translation", SECOND + ".ipynb", "info"),
@@ -116,7 +120,9 @@ def test_multilingual_course(tmp_path):
     assert f"/blob/main/course/pt-BR/{THIRD}.ipynb" in fallback
     assert f"/blob/main/course/en/{FIRST}.ipynb" in translated
     assert f"/blob/main/course/pt-BR/{FIRST}.ipynb" in original
-    assert_local_assets(site)
+    preview_assets = RAW.removesuffix("main") + revision
+    assert f"{preview_assets}/{image}" in fallback
+    assert_local_assets(site, preview_assets)
 
 
 def test_problem_report(tmp_path):
