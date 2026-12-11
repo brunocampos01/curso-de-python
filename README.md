@@ -1,0 +1,41 @@
+# Curso de Python
+
+Curso de Python gratuito e open source, em português, para quem está começando. Cada aula é um Jupyter notebook: leia aqui no GitHub ou rode no seu computador.
+
+> **English:** A free, open-source Python course for beginners, written in Brazilian Portuguese. English translations will come Module by Module.
+>
+> **Español:** Un curso de Python gratuito y de código abierto para principiantes, escrito en portugués de Brasil. La traducción al español llegará módulo por módulo.
+
+## Módulos
+
+| Módulo | O que você aprende | Aulas |
+|---|---|---|
+| [Básico](01_Basico) | estruturas de decisão e laços, listas, funções, strings, arquivos, dicionários e exceções | 56 |
+| [Avançado](02_Avancado) | `del` e `is`, módulos, decoradores, armazenamento de dados, iteradores, testes, ferramentas de sistema, execução paralela e internet | 38 |
+| [Orientação a Objeto](03_Orientacao_a_Objeto) | classes, associação, herança, encapsulamento, classes abstratas, sobrecarga de operadores, mixins, metaclasses e descritores | 17 |
+| [Padrões de Projeto](05_Padroes_de_Projeto) | padrões criacionais, estruturais e comportamentais, cada um com teoria e exemplos | 69 |
+| [Estruturas de Dados](data-structure) | listas encadeadas, filas, deques, pilhas, árvores binárias de busca, matrizes e NumPy | 11 |
+
+## Como estudar
+
+Os notebooks abrem direto no GitHub, com as saídas já salvas. Para rodar o código no seu computador, instale o Python 3.13 e o Jupyter:
+
+```bash
+pip install notebook
+jupyter notebook
+```
+
+Algumas aulas usam pacotes extras, como `pytest` e `numpy`.
+
+## Contribuir
+
+Achou um erro? Abra uma [issue](https://github.com/brunocampos01/curso-de-python/issues) ou mande um pull request com a correção. Para propor uma aula nova, abra uma issue antes.
+
+Os termos do projeto estão no [GLOSSARY.md](GLOSSARY.md) e as decisões de arquitetura em [docs/adr](docs/adr).
+
+## Licença
+
+- O texto das aulas está sob a licença [CC BY-SA 4.0](LICENSE).
+- O código (as células de código dos notebooks e os arquivos `.py`) está sob a licença [MIT](LICENSE-CODE).
+
+Este curso começou como uma pasta do repositório [understanding-the-python-ecosystem](https://github.com/brunocampos01/understanding-the-python-ecosystem), e o histórico dos commits veio junto.
