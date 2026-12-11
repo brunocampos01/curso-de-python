@@ -1,0 +1,47 @@
+﻿name: Verify POSIX lessons
+on:
+  push:
+    branches: [verify/course-posix]
+permissions:
+  contents: read
+jobs:
+  notebooks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install nbclient ipykernel nbstripout
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          from shutil import copy2
+          import sys
+          from tempfile import TemporaryDirectory
+          import nbformat
+          from nbclient import NotebookClient
+
+          root = Path("course/pt-BR/02-avancado/06-execucao-paralela")
+          output = Path("posix-outputs")
+          output.mkdir()
+          for filename in ("01-fork.ipynb", "04-comunicacao-interprocessual.ipynb"):
+              original = root / filename
+              doc = nbformat.read(original, as_version=4)
+              with TemporaryDirectory() as directory:
+                  for asset in doc.metadata.get("course_companions", []):
+                      copy2(root / asset, directory)
+                  client = NotebookClient(doc, kernel_name="python3", timeout=20, resources={"metadata": {"path": directory}})
+                  client.execute()
+              doc.metadata.language_info.version = sys.version.split()[0]
+              nbformat.write(doc, output / filename)
+              for cell in doc.cells:
+                  for item in cell.get("outputs", []):
+                      if item.output_type == "stream":
+                          print(item.text, end="")
+          PY
+          nbstripout --keep-output posix-outputs/*.ipynb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: posix-outputs
+          path: posix-outputs/
