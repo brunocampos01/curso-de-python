@@ -31,7 +31,7 @@ Algumas aulas usam pacotes extras, como `pytest` e `numpy`.
 
 Achou um erro? Abra uma [issue](https://github.com/brunocampos01/curso-de-python/issues) ou mande um pull request com a correção. Para propor uma aula nova, abra uma issue antes.
 
-Faça perguntas na [área de dúvidas](https://github.com/brunocampos01/curso-de-python/discussions/categories/duvidas).
+Faça perguntas na [área de dúvidas](https://github.com/brunocampos01/curso-de-python/discussions/categories/q-a).
 
 Leia o [guia de contribuição](CONTRIBUTING.md), o [Código de Conduta](CODE_OF_CONDUCT.md), o [glossário](GLOSSARY.md) e as [decisões de arquitetura](docs/adr).
 

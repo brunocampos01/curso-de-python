@@ -165,8 +165,8 @@ def test_real_course(tmp_path):
         english_page = page(site, f"en/{slug}")
         assert f'href="/curso-de-python/en/{slug}/"' in portuguese_page
         assert 'lang="en"' in english_page
-        assert "/discussions/categories/duvidas" in portuguese_page
-        assert "/discussions/categories/questions" in english_page
+        assert "/discussions/categories/q-a" in portuguese_page
+        assert "/discussions/categories/q-a" in english_page
         translated = (tree / "en" / source).is_file()
         if source.parts[0] == "01-basico":
             assert translated, f"Missing English Basics lesson: {source}"
