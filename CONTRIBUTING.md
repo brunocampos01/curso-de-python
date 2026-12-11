@@ -25,6 +25,11 @@ saved outputs, tag a cell that intentionally raises an exception with
 with `nbstripout --keep-output`. For an interactive example, save a real run
 using sample input and ensure its prompt and response appear in the output.
 
+The workflow builds the site on every PR and on `main`. On `main`, it publishes
+when GitHub Pages is enabled with GitHub Actions as the source. While Pages is
+disabled, the workflow provides the site in the `production-site` artifact.
+GitHub Pages is available on GitHub Free for this public repository.
+
 ## Write a Lesson
 
 Use [the Lesson template](templates/lesson.ipynb). Start with a heading, give

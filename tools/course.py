@@ -86,11 +86,12 @@ def notebook_url(language, path):
 
 
 class CourseBuild:
-    def __init__(self, content, output, languages, base_path):
+    def __init__(self, content, output, languages, base_path, asset_ref="main"):
         self.content = content
         self.output = output
         self.languages = languages
         self.base_path = "/" + base_path.strip("/") + "/" if base_path.strip("/") else "/"
+        self.asset_base = f"https://raw.githubusercontent.com/{REPO}/{quote(asset_ref)}/"
         self.names = json.loads((ROOT / "tools/names.json").read_text(encoding="utf-8"))
         self.problems = []
 
@@ -161,14 +162,14 @@ class CourseBuild:
         asset_language, _, relative = urlsplit(target).path.split("/course/", 1)[1].partition("/")
         if asset_language not in LANGUAGES or not self.asset_exists(asset_language, relative):
             self.problem("missing-image", language, path, target)
-        return target
+        return self.asset_base + target.removeprefix(RAW)
 
     def link_target(self, target, language, source_language, path, originals):
         if target.startswith(RAW + "course/"):
             asset_language, _, relative = urlsplit(target).path.split("/course/", 1)[1].partition("/")
             if asset_language not in LANGUAGES or not self.asset_exists(asset_language, relative):
                 self.problem("missing-companion", source_language, path, target)
-            return target
+            return self.asset_base + target.removeprefix(RAW)
         link = urlsplit(target)
         if link.scheme or link.netloc or not link.path:
             return target
@@ -179,7 +180,7 @@ class CourseBuild:
                 self.problem("broken-lesson-link", source_language, path, target)
             return self.address(language, route(lesson)) + ("#" + link.fragment if link.fragment else "")
         if self.asset_exists(source_language, relative):
-            return RAW + notebook_url(source_language, Path(relative))
+            return self.asset_base + notebook_url(source_language, Path(relative))
         self.problem("missing-companion", source_language, path, target)
         return target
 
@@ -353,6 +354,7 @@ def main():
     build.add_argument("--output", type=Path, default=ROOT / "site")
     build.add_argument("--languages", nargs="+", choices=LANGUAGES, default=PUBLISHED)
     build.add_argument("--base-path", default="/curso-de-python/")
+    build.add_argument("--asset-ref", default="main", help="Git ref for assets linked by the rendered pages.")
     stamp = actions.add_parser("stamp")
     stamp.add_argument("original", type=Path)
     stamp.add_argument("translation", type=Path)
@@ -362,7 +364,9 @@ def main():
         notebook.metadata.original_hash = source_hash(read_notebook(args.original))
         nbformat.write(notebook, args.translation)
         return
-    return CourseBuild(args.content, args.output, tuple(dict.fromkeys(args.languages)), args.base_path).build()
+    return CourseBuild(
+        args.content, args.output, tuple(dict.fromkeys(args.languages)), args.base_path, args.asset_ref,
+    ).build()
 
 
 if __name__ == "__main__":

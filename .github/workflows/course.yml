@@ -17,7 +17,23 @@ jobs:
   check:
     name: Course build and tests
     runs-on: ubuntu-latest
+    outputs:
+      pages_enabled: ${{ steps.pages.outputs.enabled }}
     steps:
+      - name: Check Pages availability
+        id: pages
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          enabled=$(gh api "repos/$GITHUB_REPOSITORY" --jq '.has_pages')
+          case "$enabled" in
+            true|false) echo "enabled=$enabled" >> "$GITHUB_OUTPUT" ;;
+            *) echo "Unexpected GitHub Pages status: $enabled" >&2; exit 1 ;;
+          esac
+          if [[ "$enabled" == "false" ]]; then
+            echo "GitHub Pages is disabled. The built site is available in the production-site artifact." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
@@ -31,7 +47,7 @@ jobs:
       - run: python -m pytest
         env:
           COURSE_TEST_SITE: site
-      - run: python tools/course.py build --languages pt-BR en es-419 --output preview
+      - run: python tools/course.py build --languages pt-BR en es-419 --output preview --asset-ref "$GITHUB_SHA"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -40,17 +56,25 @@ jobs:
             preview/course-report.json
             site/course-report.json
           if-no-files-found: ignore
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: multilingual-preview
           path: preview
+          retention-days: 7
       - uses: actions/upload-pages-artifact@v3
-        if: github.ref == 'refs/heads/main'
+        if: steps.pages.outputs.enabled == 'true'
         with:
           path: site
+      - uses: actions/upload-artifact@v4
+        if: steps.pages.outputs.enabled == 'false'
+        with:
+          name: production-site
+          path: site
+          retention-days: 7
 
   deploy:
-    if: github.ref == 'refs/heads/main'
+    if: needs.check.outputs.pages_enabled == 'true'
     needs: check
     runs-on: ubuntu-latest
     permissions:
