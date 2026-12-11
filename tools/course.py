@@ -280,7 +280,9 @@ class CourseBuild:
                 "project": {"type": "website", "output-dir": "_site"},
                 "lang": language,
                 "execute": {"enabled": False},
-                "format": {"html": {"theme": "default", "css": "course.css"}},
+                "format": {"html": {
+                    "theme": "default", "css": "course.css", "html-math-method": "mathml",
+                }},
                 "website": {
                     "title": labels["title"],
                     "navbar": {},

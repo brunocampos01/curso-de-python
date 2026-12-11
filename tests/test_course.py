@@ -1,7 +1,11 @@
 import json
+import os
+import re
 import subprocess
 import sys
+from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import nbformat
 import pytest
@@ -47,9 +51,31 @@ def page(site, slug):
     return (site / slug / "index.html").read_text(encoding="utf-8")
 
 
+def assert_local_assets(site):
+    def check(url):
+        assert not urlsplit(url).netloc or url.startswith(RAW + "/course/"), (file, url)
+
+    class AssetParser(HTMLParser):
+        def handle_starttag(self, tag, attributes):
+            attrs = dict(attributes)
+            for name in ("src", "poster"):
+                if value := attrs.get(name):
+                    check(value)
+            if tag == "link" and attrs.get("rel") in {
+                "stylesheet", "preload", "preconnect", "dns-prefetch", "icon",
+            }:
+                check(attrs.get("href", ""))
+
+    for file in site.rglob("*.html"):
+        AssetParser().feed(file.read_text(encoding="utf-8"))
+    for file in site.rglob("*.css"):
+        for url in re.findall(r"""url\(\s*['"]?([^'")\s]+)""", file.read_text(encoding="utf-8")):
+            check(url)
+
+
 def test_multilingual_course(tmp_path):
     tree, site = tmp_path / "content", tmp_path / "site"
-    first = notebook(tree, "pt-BR", FIRST, "Primeira aula", "[Próxima](02-example.ipynb)",
+    first = notebook(tree, "pt-BR", FIRST, "Primeira aula", "[Próxima](02-example.ipynb) e $x^2$.",
                      "raise RuntimeError('never executed by the build')")
     second = notebook(tree, "pt-BR", SECOND, "Segunda aula")
     notebook(tree, "pt-BR", THIRD, "Terceira aula")
@@ -76,6 +102,7 @@ def test_multilingual_course(tmp_path):
     assert 'lang="pt-BR"' in original
     assert 'lang="en"' in translated
     assert 'lang="es-419"' in spanish
+    assert "<math " in original
     assert "saved-output" in original
     assert original.index("Primeira aula</span>") < original.index("Segunda aula</span>")
     assert f"/curso-de-python/{SECOND}/" in original
@@ -89,8 +116,7 @@ def test_multilingual_course(tmp_path):
     assert f"/blob/main/course/pt-BR/{THIRD}.ipynb" in fallback
     assert f"/blob/main/course/en/{FIRST}.ipynb" in translated
     assert f"/blob/main/course/pt-BR/{FIRST}.ipynb" in original
-    assert not any("fonts.googleapis.com" in css.read_text(encoding="utf-8")
-                   for css in site.rglob("*.css"))
+    assert_local_assets(site)
 
 
 def test_problem_report(tmp_path):
@@ -121,7 +147,8 @@ def test_problem_report(tmp_path):
 
 @pytest.mark.slow
 def test_real_course(tmp_path):
-    tree, site = ROOT / "course", tmp_path / "site"
+    tree = ROOT / "course"
+    site = Path(os.environ.get("COURSE_TEST_SITE", tmp_path / "site"))
     result, problems = build(tree, site)
     assert result.returncode == 0, result.stdout + result.stderr
     assert not problems
@@ -130,6 +157,7 @@ def test_real_course(tmp_path):
         assert (site / path / "index.html").is_file()
     assert not (site / "en").exists()
     assert not (site / "es").exists()
+    assert_local_assets(site)
 
 
 def test_tracking_dry_run(tmp_path):
