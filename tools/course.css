@@ -1,0 +1,8 @@
+:root {
+  --bs-body-font-family: system-ui, sans-serif;
+  --bs-font-monospace: ui-monospace, "Cascadia Mono", "Liberation Mono", monospace;
+}
+
+img {
+  max-width: 100%;
+}
