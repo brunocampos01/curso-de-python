@@ -28,13 +28,13 @@ LANGUAGES = {
         "prefix": "", "name": "Português", "title": "Curso de Python",
         "intro": "Escolha uma aula no menu. As saídas dos exemplos já estão salvas.",
         "colab": "Abrir no Colab", "text": "Texto", "code": "Código",
-        "questions": "Dúvidas", "category": "q-a",
+        "questions": "Dúvidas", "category": "duvidas",
     },
     "en": {
         "prefix": "en/", "name": "English", "title": "Python Course",
         "intro": "Choose a lesson from the menu. Example outputs are included.",
         "colab": "Open in Colab", "text": "Text", "code": "Code",
-        "questions": "Questions", "category": "q-a",
+        "questions": "Questions", "category": "questions",
         "fallback": "This lesson hasn't been translated yet. You're reading the original in Portuguese.",
         "outdated": "This translation may be outdated.",
         "original": "See the original.",
@@ -53,7 +53,7 @@ SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 HEADING = re.compile(r"^#{1,6}[ \t]+(.+?)\s*$", re.MULTILINE)
 LINK = re.compile(r'(!?\[[^\]\n]*\]\(<?)([^\s)>]+)(>?[^)\n]*\))')
 IMAGE = re.compile(r'''(<img\b[^>]*?\bsrc\s*=\s*["'])([^"']+)(["'])''', re.I)
-PUBLISHED = (ORIGINAL,)
+PUBLISHED = (ORIGINAL, "en")
 
 
 def source_hash(notebook):
