@@ -13,6 +13,7 @@ venv/
 
 # Site build output
 site/
+preview/
 
 # Editors and OS
 .vscode/

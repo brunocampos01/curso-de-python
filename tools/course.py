@@ -1,0 +1,367 @@
+"""Validate the Course and render its saved notebook outputs with Quarto."""
+
+import argparse
+import hashlib
+import json
+import os
+import posixpath
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path, PurePosixPath
+from urllib.parse import quote, unquote, urlsplit
+
+import nbformat
+import yaml
+
+
+ROOT = Path(__file__).resolve().parents[1]
+REPO = "brunocampos01/curso-de-python"
+GITHUB = f"https://github.com/{REPO}"
+RAW = f"https://raw.githubusercontent.com/{REPO}/main/"
+SITE_PLACEHOLDER = "https://course-address.invalid"
+ORIGINAL = "pt-BR"
+LANGUAGES = {
+    ORIGINAL: {
+        "prefix": "", "name": "Português", "title": "Curso de Python",
+        "intro": "Escolha uma aula no menu. As saídas dos exemplos já estão salvas.",
+        "colab": "Abrir no Colab", "text": "Texto", "code": "Código",
+        "questions": "Dúvidas", "category": "q-a",
+    },
+    "en": {
+        "prefix": "en/", "name": "English", "title": "Python Course",
+        "intro": "Choose a lesson from the menu. Example outputs are included.",
+        "colab": "Open in Colab", "text": "Text", "code": "Code",
+        "questions": "Questions", "category": "q-a",
+        "fallback": "This lesson hasn't been translated yet. You're reading the original in Portuguese.",
+        "outdated": "This translation may be outdated.",
+        "original": "See the original.",
+    },
+    "es-419": {
+        "prefix": "es/", "name": "Español", "title": "Curso de Python",
+        "intro": "Elige una lección en el menú. Se incluyen los resultados de los ejemplos.",
+        "colab": "Abrir en Colab", "text": "Texto", "code": "Código",
+        "questions": "Preguntas", "category": "q-a",
+        "fallback": "Esta lección todavía no se ha traducido. Estás leyendo el original en portugués.",
+        "outdated": "Es posible que esta traducción esté desactualizada.",
+        "original": "Ver el original.",
+    },
+}
+SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
+HEADING = re.compile(r"^#{1,6}[ \t]+(.+?)\s*$", re.MULTILINE)
+LINK = re.compile(r'(!?\[[^\]\n]*\]\(<?)([^\s)>]+)(>?[^)\n]*\))')
+IMAGE = re.compile(r'''(<img\b[^>]*?\bsrc\s*=\s*["'])([^"']+)(["'])''', re.I)
+PUBLISHED = (ORIGINAL,)
+
+
+def source_hash(notebook):
+    cells = [[cell.cell_type, cell.source] for cell in notebook.cells]
+    source = json.dumps(cells, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(source.encode("utf-8")).hexdigest()
+
+
+def read_notebook(path):
+    errors = {}
+    notebook = nbformat.read(path, as_version=4, capture_validation_error=errors)
+    if "ValidationError" in errors:
+        raise ValueError(errors["ValidationError"].message)
+    return notebook
+
+
+def notebook_title(notebook):
+    for cell in notebook.cells:
+        if cell.cell_type == "markdown" and (heading := HEADING.search(cell.source)):
+            return heading.group(1)
+    raise ValueError("the notebook has no Markdown heading")
+
+
+def route(path):
+    return path.with_suffix("").as_posix() + "/"
+
+
+def notebook_url(language, path):
+    return f"course/{language}/{quote(path.as_posix())}"
+
+
+class CourseBuild:
+    def __init__(self, content, output, languages, base_path):
+        self.content = content
+        self.output = output
+        self.languages = languages
+        self.base_path = "/" + base_path.strip("/") + "/" if base_path.strip("/") else "/"
+        self.names = json.loads((ROOT / "tools/names.json").read_text(encoding="utf-8"))
+        self.problems = []
+
+    def problem(self, code, language, path, detail, severity="error"):
+        self.problems.append({
+            "code": code, "language": language, "path": path.as_posix(),
+            "detail": detail, "severity": severity,
+        })
+
+    def address(self, language, path=""):
+        # Quarto resolves root-relative links inside its own language project.
+        # Keep cross-project links intact until the language builds are combined.
+        return SITE_PLACEHOLDER + self.base_path + LANGUAGES[language]["prefix"] + path
+
+    def read_tree(self, language):
+        tree = {}
+        directory = self.content / language
+        for file in sorted(directory.rglob("*.ipynb")):
+            path = file.relative_to(directory)
+            if any(not SLUG.fullmatch(part) for part in path.with_suffix("").parts):
+                self.problem("bad-slug", language, path, "Use lowercase ASCII slugs with hyphens.")
+            try:
+                notebook = read_notebook(file)
+                notebook_title(notebook)
+            except (ValueError, nbformat.reader.NotJSONError) as error:
+                self.problem("render", language, path, str(error))
+                continue
+            tree[path] = notebook
+            for number, cell in enumerate(notebook.cells, 1):
+                if cell.cell_type == "code" and "raises-exception" not in cell.metadata.get("tags", []):
+                    try:
+                        compile(cell.source, str(path), "exec")
+                    except SyntaxError as error:
+                        self.problem("compile", language, path, f"Cell {number}: {error.msg}")
+            for name in notebook.metadata.get("course_companions", []):
+                if not self.asset_exists(language, (path.parent / name).as_posix()):
+                    self.problem("missing-companion", language, path, name)
+        files = list(tree)
+        for offset in range(0, len(files), 24):
+            batch = files[offset:offset + 24]
+            normalized = subprocess.run(
+                [sys.executable, "-m", "nbstripout", "--keep-output", "--verify", "--",
+                 *[str(path) for path in batch]],
+                cwd=directory, capture_output=True, text=True, encoding="utf-8",
+            )
+            unnormalized = "Dry run: would have stripped "
+            for line in normalized.stdout.splitlines():
+                if line.startswith(unnormalized):
+                    path = Path(line.removeprefix(unnormalized))
+                    self.problem("unnormalized", language, path, "Run nbstripout --keep-output.")
+            if normalized.returncode and unnormalized not in normalized.stdout:
+                self.problem("unnormalized", language, batch[0], normalized.stderr.strip())
+        return tree
+
+    def asset_exists(self, language, relative):
+        folder = (self.content / language).resolve()
+        file = (folder / unquote(relative)).resolve()
+        return file.is_relative_to(folder) and file.is_file()
+
+    def image_target(self, target, language, path):
+        if not target.startswith(RAW + "course/"):
+            self.problem("external-image", language, path, target)
+            if not urlsplit(target).scheme and not self.asset_exists(
+                language, (path.parent / target).as_posix()
+            ):
+                self.problem("missing-image", language, path, target)
+            return target
+        asset_language, _, relative = urlsplit(target).path.split("/course/", 1)[1].partition("/")
+        if asset_language not in LANGUAGES or not self.asset_exists(asset_language, relative):
+            self.problem("missing-image", language, path, target)
+        return target
+
+    def link_target(self, target, language, source_language, path, originals):
+        if target.startswith(RAW + "course/"):
+            asset_language, _, relative = urlsplit(target).path.split("/course/", 1)[1].partition("/")
+            if asset_language not in LANGUAGES or not self.asset_exists(asset_language, relative):
+                self.problem("missing-companion", source_language, path, target)
+            return target
+        link = urlsplit(target)
+        if link.scheme or link.netloc or not link.path:
+            return target
+        relative = posixpath.normpath((path.parent / unquote(link.path)).as_posix())
+        if relative.endswith(".ipynb"):
+            lesson = Path(relative)
+            if lesson not in originals:
+                self.problem("broken-lesson-link", source_language, path, target)
+            return self.address(language, route(lesson)) + ("#" + link.fragment if link.fragment else "")
+        if self.asset_exists(source_language, relative):
+            return RAW + notebook_url(source_language, Path(relative))
+        self.problem("missing-companion", source_language, path, target)
+        return target
+
+    def switcher(self, path):
+        if len(self.languages) < 2:
+            return []
+        return [{
+            "text": LANGUAGES[language]["name"],
+            "href": self.address(language, path),
+        } for language in self.languages]
+
+    def sidebar(self, titles, language, prefix=PurePosixPath(), depth=0):
+        items = []
+        names = self.names[language]
+        for name in sorted({path.parts[depth] for path in titles}):
+            path = prefix / name
+            children = {p: title for p, title in titles.items() if p.parts[depth] == name}
+            if path.suffix == ".ipynb":
+                items.append({"text": titles[Path(path)], "href": route(path) + "index.ipynb"})
+            else:
+                label = names.get(name, re.sub(r"^\d+-", "", name).replace("-", " ").title())
+                items.append({"section": label, "contents": self.sidebar(children, language, path, depth + 1)})
+        return items
+
+    def footer(self, labels):
+        return (
+            f'{labels["text"]}: [CC BY-SA 4.0]({GITHUB}/blob/main/LICENSE) · '
+            f'{labels["code"]}: [MIT]({GITHUB}/blob/main/LICENSE-CODE) · '
+            f'[GitHub]({GITHUB}) · [{labels["questions"]}]({GITHUB}/discussions/categories/{labels["category"]})'
+        )
+
+    def stage_lesson(self, project, language, path, notebook, originals, source_language, notice):
+        title = notebook_title(notebook)
+        titled = False
+        for cell in notebook.cells:
+            if cell.cell_type != "markdown":
+                continue
+            if not titled and HEADING.search(cell.source):
+                cell.source = HEADING.sub("", cell.source, count=1).lstrip("\n")
+                titled = True
+
+            def replace_link(match):
+                opening, target, closing = match.groups()
+                if opening.startswith("!"):
+                    target = self.image_target(target, source_language, path)
+                else:
+                    target = self.link_target(target, language, source_language, path, originals)
+                return opening + target + closing
+
+            cell.source = LINK.sub(replace_link, cell.source)
+            cell.source = IMAGE.sub(
+                lambda m: m[1] + self.image_target(m[2], source_language, path) + m[3], cell.source
+            )
+        labels = LANGUAGES[language]
+        colab = "https://colab.research.google.com/github/" + REPO + "/blob/main/" + notebook_url(
+            source_language, path
+        )
+        page = {"title": title}
+        metadata = "---\n" + yaml.safe_dump(page, allow_unicode=True) + "---"
+        opening = f'[{labels["colab"]}]({colab}){{.btn .btn-primary}}'
+        if options := self.switcher(route(path)):
+            links = " · ".join(f'[{option["text"]}]({option["href"]})' for option in options)
+            opening = f"{links}\n\n{opening}"
+        if notice:
+            opening += f"\n\n::: {{.callout-note appearance=\"simple\"}}\n{notice}\n:::"
+        notebook.cells[:0] = [nbformat.v4.new_markdown_cell(metadata), nbformat.v4.new_markdown_cell(opening)]
+        destination = project / path.with_suffix("") / "index.ipynb"
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        nbformat.write(notebook, destination)
+
+    def render(self, language, originals, translations):
+        from copy import deepcopy
+
+        labels = LANGUAGES[language]
+        with tempfile.TemporaryDirectory(prefix="curso-python-") as temporary:
+            project = Path(temporary)
+            titles = {}
+            for path, original in originals.items():
+                source_language = ORIGINAL
+                notebook = original
+                notice = ""
+                if language != ORIGINAL:
+                    if path in translations:
+                        notebook = translations[path]
+                        source_language = language
+                        recorded = notebook.metadata.get("original_hash")
+                        if not recorded:
+                            self.problem("missing-hash", language, path, "Stamp this Translation.")
+                        elif recorded != source_hash(original):
+                            self.problem("outdated-translation", language, path, "Original changed.", "info")
+                            href = self.address(ORIGINAL, route(path))
+                            notice = f'{labels["outdated"]} [{labels["original"]}]({href})'
+                    else:
+                        notice = labels["fallback"]
+                titles[path] = notebook_title(notebook)
+                self.stage_lesson(project, language, path, deepcopy(notebook), originals, source_language, notice)
+            settings = {
+                "project": {"type": "website", "output-dir": "_site"},
+                "lang": language,
+                "execute": {"enabled": False},
+                "format": {"html": {"theme": "default", "css": "course.css"}},
+                "website": {
+                    "title": labels["title"],
+                    "navbar": {},
+                    "search": {"location": "navbar", "type": "overlay"},
+                    "sidebar": {"style": "docked", "collapse-level": 2,
+                                "contents": self.sidebar(titles, language)},
+                    "page-footer": self.footer(labels),
+                },
+            }
+            (project / "_quarto.yml").write_text(yaml.safe_dump(settings, allow_unicode=True), encoding="utf-8")
+            homepage = f'---\ntitle: {labels["title"]}\n---\n\n{labels["intro"]}\n'
+            if options := self.switcher(""):
+                homepage += "\n" + " · ".join(
+                    f'[{option["text"]}]({option["href"]})' for option in options
+                ) + "\n"
+            (project / "index.qmd").write_text(homepage, encoding="utf-8")
+            shutil.copyfile(ROOT / "tools/course.css", project / "course.css")
+            command = os.environ.get("QUARTO", "quarto")
+            process = subprocess.run(
+                [command, "render"], cwd=project, capture_output=True, text=True,
+                encoding="utf-8", errors="replace",
+            )
+            if process.returncode:
+                self.problem("render", language, Path("."), process.stderr.strip() or process.stdout.strip())
+            built = project / "_site"
+            for path in originals:
+                if not (built / path.with_suffix("") / "index.html").is_file():
+                    self.problem("render", language, path, "Quarto did not produce a page.")
+            if built.exists():
+                for document in [*built.rglob("*.html"), built / "search.json"]:
+                    if document.is_file():
+                        content = document.read_text(encoding="utf-8")
+                        if SITE_PLACEHOLDER in content:
+                            document.write_text(content.replace(SITE_PLACEHOLDER, ""), encoding="utf-8")
+                destination = self.output / labels["prefix"]
+                shutil.copytree(built, destination, dirs_exist_ok=True)
+
+    def build(self):
+        originals = self.read_tree(ORIGINAL)
+        if not originals:
+            self.problem("empty-course", ORIGINAL, Path("."), "No Original Lessons were found.")
+        for language in self.languages:
+            translations = {} if language == ORIGINAL else self.read_tree(language)
+            for path in translations.keys() - originals.keys():
+                self.problem("missing-original", language, path, "There is no matching Original.")
+            if originals:
+                try:
+                    self.render(language, originals, translations)
+                except OSError as error:
+                    self.problem("render", language, Path("."), str(error))
+        self.problems.sort(key=lambda item: (item["language"], item["path"], item["code"], item["detail"]))
+        self.output.mkdir(parents=True, exist_ok=True)
+        report = self.output / "course-report.json"
+        report.write_text(json.dumps(self.problems, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        for problem in self.problems:
+            detail = problem["detail"]
+            print(f'{problem["severity"]} {problem["language"]}/{problem["path"]} [{problem["code"]}] {detail}')
+        status = sum(item["severity"] == "error" for item in self.problems)
+        print(f"{status} build errors. Report: {report}")
+        return bool(status)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    actions = parser.add_subparsers(dest="action", required=True)
+    build = actions.add_parser("build")
+    build.add_argument("--content", type=Path, default=ROOT / "course")
+    build.add_argument("--output", type=Path, default=ROOT / "site")
+    build.add_argument("--languages", nargs="+", choices=LANGUAGES, default=PUBLISHED)
+    build.add_argument("--base-path", default="/curso-de-python/")
+    stamp = actions.add_parser("stamp")
+    stamp.add_argument("original", type=Path)
+    stamp.add_argument("translation", type=Path)
+    args = parser.parse_args()
+    if args.action == "stamp":
+        notebook = read_notebook(args.translation)
+        notebook.metadata.original_hash = source_hash(read_notebook(args.original))
+        nbformat.write(notebook, args.translation)
+        return
+    return CourseBuild(args.content, args.output, tuple(dict.fromkeys(args.languages)), args.base_path).build()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

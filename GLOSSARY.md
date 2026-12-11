@@ -28,6 +28,10 @@ A single lesson, the smallest unit of the Course. In a design-pattern Topic, the
 _Shown as_: Aula / Lesson / Lección
 _Avoid_: Notebook, class, exercise
 
+**Exercise**:
+A practice task that asks a Student to apply skills from a Topic, followed by a worked solution.
+_Shown as_: Exercício / Exercise / Ejercicio
+
 **Group**:
 A heading that gathers related Topics inside a Module, such as Criacionais, Estruturais and Comportamentais. It is a label, not a level of the Course.
 _Shown as_: Grupo / Group / Grupo
