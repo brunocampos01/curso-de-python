@@ -106,6 +106,9 @@ def test_multilingual_course(tmp_path):
     assert 'lang="pt-BR"' in original
     assert 'lang="en"' in translated
     assert 'lang="es-419"' in spanish
+    for document in (original, translated, spanish):
+        assert re.search(r'<body\b[^>]*\bclass="[^"]*\bquarto-dark\b', document)
+        assert 'data-mode="light"' in document
     assert "<math " in original
     assert "saved-output" in original
     assert original.index("Primeira aula</span>") < original.index("Segunda aula</span>")
