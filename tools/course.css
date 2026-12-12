@@ -443,9 +443,126 @@ body:has(.course-colab) {
   font-size: .85rem;
 }
 
-.course-search-page mark {
+.course-search-page mark,
+.course-header-search mark {
   padding: 0 .08em;
   border-radius: .15em;
   background: #ffdf84;
   color: #282016;
+}
+
+#quarto-header .navbar-container:has(.course-header-search) {
+  overflow: visible;
+}
+
+#quarto-header .quarto-navbar-tools:has(.course-header-search) {
+  display: flex;
+  align-items: center;
+}
+
+.course-header-search {
+  position: relative;
+  width: clamp(11rem, 22vw, 21rem);
+  margin-inline: .5rem;
+}
+
+.course-header-search-field {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+
+.course-header-search-field input {
+  min-height: 44px;
+  padding-inline-end: 44px;
+  background: var(--bs-body-bg);
+  color: var(--bs-body-color);
+}
+
+.course-header-search-field button {
+  position: absolute;
+  inset-inline-end: 0;
+  width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--bs-body-color);
+}
+
+#course-search-suggestions {
+  position: absolute;
+  z-index: 1;
+  inset: calc(100% + .35rem) 0 auto auto;
+  width: min(27rem, calc(100vw - 2rem));
+  max-height: min(52dvh, 28rem);
+  overflow: auto;
+  padding: .6rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: .5rem;
+  background: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  box-shadow: 0 .5rem 1.25rem rgb(0 0 0 / .25);
+}
+
+#course-search-suggestions p {
+  margin: 0;
+  font-size: .85rem;
+  overflow-wrap: anywhere;
+}
+
+#course-search-suggestions ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#course-search-suggestions li {
+  padding: .4rem .35rem;
+  overflow-wrap: anywhere;
+}
+
+#course-search-suggestions a {
+  display: inline-block;
+  color: var(--course-focus);
+  font-weight: 650;
+}
+
+#quarto-header #course-search-suggestions a:focus-visible,
+#quarto-header .navbar .course-header-search-field :focus-visible {
+  outline-color: var(--course-focus);
+  outline-offset: -2px;
+}
+
+.course-suggestion-heading {
+  padding: .25rem .35rem;
+  font-weight: 700;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+@media (max-width: 991.98px) {
+  #quarto-header:has(#course-search-suggestions:not([hidden])) {
+    z-index: 1060;
+  }
+
+  #quarto-header .navbar-container:has(.course-header-search) {
+    flex-wrap: wrap;
+  }
+
+  #quarto-header .quarto-navbar-tools:has(.course-header-search) {
+    display: contents;
+  }
+
+  #quarto-header .navbar .quarto-color-scheme-toggle {
+    order: 3;
+  }
+
+  .course-header-search {
+    order: 4;
+    flex: 0 0 100%;
+    margin: .25rem 0 0;
+  }
+
+  #course-search-suggestions {
+    width: 100%;
+  }
 }
