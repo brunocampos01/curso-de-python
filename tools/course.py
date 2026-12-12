@@ -282,7 +282,8 @@ class CourseBuild:
                 "lang": language,
                 "execute": {"enabled": False},
                 "format": {"html": {
-                    "theme": "default", "css": "course.css", "html-math-method": "mathml",
+                    "theme": {"dark": ["darkly", "course-dark.scss"], "light": "default"},
+                    "css": "course.css", "html-math-method": "mathml",
                 }},
                 "website": {
                     "title": labels["title"],
@@ -293,7 +294,9 @@ class CourseBuild:
                     "page-footer": self.footer(labels),
                 },
             }
-            (project / "_quarto.yml").write_text(yaml.safe_dump(settings, allow_unicode=True), encoding="utf-8")
+            (project / "_quarto.yml").write_text(
+                yaml.safe_dump(settings, allow_unicode=True, sort_keys=False), encoding="utf-8",
+            )
             homepage = f'---\ntitle: {labels["title"]}\n---\n\n{labels["intro"]}\n'
             if options := self.switcher(""):
                 homepage += "\n" + " · ".join(
@@ -301,6 +304,7 @@ class CourseBuild:
                 ) + "\n"
             (project / "index.qmd").write_text(homepage, encoding="utf-8")
             shutil.copyfile(ROOT / "tools/course.css", project / "course.css")
+            shutil.copyfile(ROOT / "tools/course-dark.scss", project / "course-dark.scss")
             command = os.environ.get("QUARTO", "quarto")
             process = subprocess.run(
                 [command, "render"], cwd=project, capture_output=True, text=True,

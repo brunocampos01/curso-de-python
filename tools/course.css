@@ -6,3 +6,8 @@
 img {
   max-width: 100%;
 }
+
+/* Keep the dark lines of transparent course diagrams visible. */
+.quarto-dark main img[src$="-diagrama.png"] {
+  background-color: white;
+}
