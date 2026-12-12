@@ -312,7 +312,7 @@ class CourseBuild:
             modules = [(self.section_label(language, name), self.address(language, route(path)))
                        for name, path in first_lessons.items()]
             home_content = render_home(
-                language, self.switcher(""), modules, self.projects, GITHUB, GITHUB.rsplit("/", 1)[0],
+                language, self.switcher(""), modules, self.projects, GITHUB.rsplit("/", 1)[0],
             )
             homepage = f'---\ntitle: {labels["title"]}\n---\n\n```{{=html}}\n{home_content}\n```\n'
             (project / "index.qmd").write_text(homepage, encoding="utf-8")
