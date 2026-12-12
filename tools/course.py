@@ -33,6 +33,7 @@ LANGUAGES = {
         "prefix": "", "name": "Português", "title": "Curso de Python",
         "colab": "Abrir no Colab", "text": "Texto", "code": "Código",
         "next_lesson": "Próxima aula", "course_home": "Voltar ao início do curso",
+        "no_output": "Executada sem saída.",
         "made_by": "Feito por",
         "language_menu": "Idiomas do curso", "sidebar_toggle": "Mostrar ou ocultar o menu de aulas",
         "questions": "Dúvidas", "category": "q-a",
@@ -41,6 +42,7 @@ LANGUAGES = {
         "prefix": "en/", "name": "English", "title": "Python Course",
         "colab": "Open in Colab", "text": "Text", "code": "Code",
         "next_lesson": "Next lesson", "course_home": "Back to the course home",
+        "no_output": "Executed without output.",
         "made_by": "Made by",
         "language_menu": "Course languages", "sidebar_toggle": "Show or hide the lesson menu",
         "questions": "Questions", "category": "q-a",
@@ -52,6 +54,7 @@ LANGUAGES = {
         "prefix": "es/", "name": "Español", "title": "Curso de Python",
         "colab": "Abrir en Colab", "text": "Texto", "code": "Código",
         "next_lesson": "Siguiente lección", "course_home": "Volver al inicio del curso",
+        "no_output": "Ejecutada sin salida.",
         "made_by": "Hecho por",
         "language_menu": "Idiomas del curso", "sidebar_toggle": "Mostrar u ocultar el menú de lecciones",
         "questions": "Preguntas", "category": "q-a",
@@ -72,6 +75,13 @@ def source_hash(notebook):
     cells = [[cell.cell_type, cell.source] for cell in notebook.cells]
     source = json.dumps(cells, ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(source.encode("utf-8")).hexdigest()
+
+
+def no_output_result(language):
+    return nbformat.v4.new_output(
+        "display_data", data={"text/plain": LANGUAGES[language]["no_output"]},
+        metadata={"course_no_output": True},
+    )
 
 
 def read_notebook(path):
@@ -134,11 +144,18 @@ class CourseBuild:
                 continue
             tree[path] = notebook
             for number, cell in enumerate(notebook.cells, 1):
-                if cell.cell_type == "code" and "raises-exception" not in cell.metadata.get("tags", []):
+                if cell.cell_type != "code" or not cell.source.strip():
+                    continue
+                expected = "raises-exception" in cell.metadata.get("tags", [])
+                if not expected:
                     try:
                         compile(cell.source, str(path), "exec")
                     except SyntaxError as error:
                         self.problem("compile", language, path, f"Cell {number}: {error.msg}")
+                if not cell.outputs:
+                    self.problem("missing-output", language, path, f"Cell {number}: save the execution result.")
+                if not expected and any(output.output_type == "error" for output in cell.outputs):
+                    self.problem("unexpected-output-error", language, path, f"Cell {number}: unexpected exception.")
             for name in notebook.metadata.get("course_companions", []):
                 if not self.asset_exists(language, (path.parent / name).as_posix()):
                     self.problem("missing-companion", language, path, name)
@@ -225,6 +242,11 @@ class CourseBuild:
         title = notebook_title(notebook)
         titled = False
         for cell in notebook.cells:
+            if cell.cell_type == "code":
+                cell.outputs = [
+                    no_output_result(language) if output.get("metadata", {}).get("course_no_output") else output
+                    for output in cell.outputs
+                ]
             if cell.cell_type != "markdown":
                 continue
             if not titled and HEADING.search(cell.source):
