@@ -18,6 +18,7 @@ SECOND = "01-basico/01-introducao/02-example"
 THIRD = "02-avancado/02-criacionais/example/01-third"
 RAW = "https://raw.githubusercontent.com/brunocampos01/curso-de-python/main"
 AUTHOR_LINK = '<a href="https://linkedin.com/in/brunocampos01/">brunocampos01</a>'
+CONTINUE_LINK = re.compile(r'<a\b[^>]*\bcourse-lesson-continue\b[^>]*>')
 
 
 def notebook(tree, language, slug, title, contents="", code="print(1)", tags=()):
@@ -148,6 +149,19 @@ def test_multilingual_course(tmp_path):
     assert f"/blob/main/course/pt-BR/{THIRD}.ipynb" in fallback
     assert f"/blob/main/course/en/{FIRST}.ipynb" in translated
     assert f"/blob/main/course/pt-BR/{FIRST}.ipynb" in original
+    for document, href, label in (
+        (original, f"/curso-de-python/{SECOND}/", "Próxima aula"),
+        (translated, f"/curso-de-python/en/{SECOND}/", "Next lesson"),
+        (spanish, f"/curso-de-python/es/{SECOND}/", "Siguiente lección"),
+    ):
+        continuation = CONTINUE_LINK.search(document)
+        assert continuation and f'href="{href}"' in continuation[0]
+        assert 'rel="next"' in continuation[0]
+        assert document[continuation.end():].startswith(f"{label}</a>")
+        assert document.count('class="btn btn-primary course-colab"') == 1
+    last_link = CONTINUE_LINK.search(fallback)
+    assert last_link and 'href="/curso-de-python/en/"' in last_link[0]
+    assert 'rel="next"' not in last_link[0]
     preview_assets = RAW.removesuffix("main") + revision
     assert f"{preview_assets}/{image}" in fallback
     assert_local_assets(site, preview_assets)
@@ -187,8 +201,9 @@ def test_real_course(tmp_path):
     result, problems = build(tree, site, asset_ref=asset_ref)
     assert result.returncode == 0, result.stdout + result.stderr
     assert all(problem["severity"] == "info" for problem in problems)
-    for original in (tree / "pt-BR").rglob("*.ipynb"):
-        source = original.relative_to(tree / "pt-BR")
+    lessons = sorted(path.relative_to(tree / "pt-BR") for path in (tree / "pt-BR").rglob("*.ipynb"))
+    next_lessons = dict(zip(lessons, lessons[1:]))
+    for source in lessons:
         slug = source.with_suffix("").as_posix()
         portuguese_page = page(site, slug)
         english_page = page(site, f"en/{slug}")
@@ -197,15 +212,24 @@ def test_real_course(tmp_path):
         assert f'href="/curso-de-python/es/{slug}/"' in portuguese_page
         assert 'lang="en"' in english_page
         assert 'lang="es-419"' in spanish_page
-        for document in (portuguese_page, english_page, spanish_page):
+        next_lesson = next_lessons.get(source)
+        next_slug = next_lesson.with_suffix("").as_posix() + "/" if next_lesson else ""
+        for prefix, document in (("", portuguese_page), ("en/", english_page), ("es/", spanish_page)):
             assert "/discussions/categories/q-a" in document
             assert AUTHOR_LINK in document
+            continuation = CONTINUE_LINK.search(document)
+            assert continuation and f'href="/curso-de-python/{prefix}{next_slug}"' in continuation[0]
+            assert ('rel="next"' in continuation[0]) == bool(next_lesson)
+            assert document.count('class="btn btn-primary course-colab"') == 1
         translated = (tree / "en" / source).is_file()
         spanish_translated = (tree / "es-419" / source).is_file()
-        if source.parts[0] == "01-basico":
-            assert translated, f"Missing English Basics lesson: {source}"
-            assert spanish_translated, f"Missing Spanish Basics lesson: {source}"
-        if not translated:
+        if source.parts[0] == "01-basico" or source.parts[:2] == ("02-avancado", "08-ecossistema-python"):
+            assert translated, f"Missing English translation: {source}"
+            assert spanish_translated, f"Missing Spanish translation: {source}"
+        if translated:
+            assert "reading the original in Portuguese" not in english_page
+            assert f"/blob/main/course/en/{source.as_posix()}" in english_page
+        else:
             assert "reading the original in Portuguese" in english_page
             assert f"/blob/main/course/pt-BR/{source.as_posix()}" in english_page
         if spanish_translated:

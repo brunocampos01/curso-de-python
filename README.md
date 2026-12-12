@@ -4,9 +4,9 @@ O [Curso de Python](https://brunocampos01.github.io/curso-de-python/) é gratuit
 
 Feito por [brunocampos01](https://linkedin.com/in/brunocampos01/).
 
-> **English:** A free, open-source Python course for beginners. Start with [Basics in English](https://brunocampos01.github.io/curso-de-python/en/).
+> **English:** Start with [Basics in English](https://brunocampos01.github.io/curso-de-python/en/) or explore the [Python Ecosystem chapter](https://brunocampos01.github.io/curso-de-python/en/02-avancado/08-ecossistema-python/01-ambientes-virtuais-e-pip/).
 >
-> **Español:** Empieza con [Fundamentos en español latinoamericano](https://brunocampos01.github.io/curso-de-python/es/). Las lecciones sin traducir de los módulos siguientes se muestran en portugués con un aviso.
+> **Español:** Empieza con [Fundamentos en español latinoamericano](https://brunocampos01.github.io/curso-de-python/es/) o explora el capítulo [Ecosistema de Python](https://brunocampos01.github.io/curso-de-python/es/02-avancado/08-ecossistema-python/01-ambientes-virtuais-e-pip/). Las lecciones sin traducir se muestran en portugués con un aviso.
 
 ## Prévia do curso
 
