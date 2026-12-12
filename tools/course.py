@@ -16,24 +16,27 @@ from urllib.parse import quote, unquote, urlsplit
 import nbformat
 import yaml
 
+from course_home import render_home, section_title
+
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "brunocampos01/curso-de-python"
 GITHUB = f"https://github.com/{REPO}"
+AUTHOR_LINKEDIN = "https://linkedin.com/in/brunocampos01/"
 RAW = f"https://raw.githubusercontent.com/{REPO}/main/"
 SITE_PLACEHOLDER = "https://course-address.invalid"
 ORIGINAL = "pt-BR"
 LANGUAGES = {
     ORIGINAL: {
         "prefix": "", "name": "Português", "title": "Curso de Python",
-        "intro": "Escolha uma aula no menu. As saídas dos exemplos já estão salvas.",
         "colab": "Abrir no Colab", "text": "Texto", "code": "Código",
+        "made_by": "Feito por",
         "questions": "Dúvidas", "category": "q-a",
     },
     "en": {
         "prefix": "en/", "name": "English", "title": "Python Course",
-        "intro": "Choose a lesson from the menu. Example outputs are included.",
         "colab": "Open in Colab", "text": "Text", "code": "Code",
+        "made_by": "Made by",
         "questions": "Questions", "category": "q-a",
         "fallback": "This lesson hasn't been translated yet. You're reading the original in Portuguese.",
         "outdated": "This translation may be outdated.",
@@ -41,8 +44,8 @@ LANGUAGES = {
     },
     "es-419": {
         "prefix": "es/", "name": "Español", "title": "Curso de Python",
-        "intro": "Elige una lección en el menú. Se incluyen los resultados de los ejemplos.",
         "colab": "Abrir en Colab", "text": "Texto", "code": "Código",
+        "made_by": "Hecho por",
         "questions": "Preguntas", "category": "q-a",
         "fallback": "Esta lección todavía no se ha traducido. Estás leyendo el original en portugués.",
         "outdated": "Es posible que esta traducción esté desactualizada.",
@@ -53,7 +56,7 @@ SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 HEADING = re.compile(r"^#{1,6}[ \t]+(.+?)\s*$", re.MULTILINE)
 LINK = re.compile(r'(!?\[[^\]\n]*\]\(<?)([^\s)>]+)(>?[^)\n]*\))')
 IMAGE = re.compile(r'''(<img\b[^>]*?\bsrc\s*=\s*["'])([^"']+)(["'])''', re.I)
-PUBLISHED = (ORIGINAL, "en")
+PUBLISHED = (ORIGINAL, "en", "es-419")
 
 
 def source_hash(notebook):
@@ -93,6 +96,7 @@ class CourseBuild:
         self.base_path = "/" + base_path.strip("/") + "/" if base_path.strip("/") else "/"
         self.asset_base = f"https://raw.githubusercontent.com/{REPO}/{quote(asset_ref)}/"
         self.names = json.loads((ROOT / "tools/names.json").read_text(encoding="utf-8"))
+        self.projects = json.loads((ROOT / "tools/academic-projects.json").read_text(encoding="utf-8"))
         self.problems = []
 
     def problem(self, code, language, path, detail, severity="error"):
@@ -190,23 +194,28 @@ class CourseBuild:
         return [{
             "text": LANGUAGES[language]["name"],
             "href": self.address(language, path),
+            "language": language,
         } for language in self.languages]
+
+    def section_label(self, language, slug):
+        title = self.names[language].get(slug, re.sub(r"^\d+-", "", slug).replace("-", " ").title())
+        return section_title(slug, title)
 
     def sidebar(self, titles, language, prefix=PurePosixPath(), depth=0):
         items = []
-        names = self.names[language]
         for name in sorted({path.parts[depth] for path in titles}):
             path = prefix / name
             children = {p: title for p, title in titles.items() if p.parts[depth] == name}
             if path.suffix == ".ipynb":
                 items.append({"text": titles[Path(path)], "href": route(path) + "index.ipynb"})
             else:
-                label = names.get(name, re.sub(r"^\d+-", "", name).replace("-", " ").title())
-                items.append({"section": label, "contents": self.sidebar(children, language, path, depth + 1)})
+                items.append({"section": self.section_label(language, name),
+                              "contents": self.sidebar(children, language, path, depth + 1)})
         return items
 
     def footer(self, labels):
         return (
+            f'{labels["made_by"]} [brunocampos01]({AUTHOR_LINKEDIN}) · '
             f'{labels["text"]}: [CC BY-SA 4.0]({GITHUB}/blob/main/LICENSE) · '
             f'{labels["code"]}: [MIT]({GITHUB}/blob/main/LICENSE-CODE) · '
             f'[GitHub]({GITHUB}) · [{labels["questions"]}]({GITHUB}/discussions/categories/{labels["category"]})'
@@ -278,7 +287,7 @@ class CourseBuild:
                 titles[path] = notebook_title(notebook)
                 self.stage_lesson(project, language, path, deepcopy(notebook), originals, source_language, notice)
             settings = {
-                "project": {"type": "website", "output-dir": "_site"},
+                "project": {"type": "website", "output-dir": "_site", "resources": ["course-home.js"]},
                 "lang": language,
                 "execute": {"enabled": False},
                 "format": {"html": {
@@ -297,14 +306,19 @@ class CourseBuild:
             (project / "_quarto.yml").write_text(
                 yaml.safe_dump(settings, allow_unicode=True, sort_keys=False), encoding="utf-8",
             )
-            homepage = f'---\ntitle: {labels["title"]}\n---\n\n{labels["intro"]}\n'
-            if options := self.switcher(""):
-                homepage += "\n" + " · ".join(
-                    f'[{option["text"]}]({option["href"]})' for option in options
-                ) + "\n"
+            first_lessons = {}
+            for path in originals:
+                first_lessons.setdefault(path.parts[0], path)
+            modules = [(self.section_label(language, name), self.address(language, route(path)))
+                       for name, path in first_lessons.items()]
+            home_content = render_home(
+                language, self.switcher(""), modules, self.projects, GITHUB, GITHUB.rsplit("/", 1)[0],
+            )
+            homepage = f'---\ntitle: {labels["title"]}\n---\n\n```{{=html}}\n{home_content}\n```\n'
             (project / "index.qmd").write_text(homepage, encoding="utf-8")
             shutil.copyfile(ROOT / "tools/course.css", project / "course.css")
             shutil.copyfile(ROOT / "tools/course-dark.scss", project / "course-dark.scss")
+            shutil.copyfile(ROOT / "tools/course-home.js", project / "course-home.js")
             command = os.environ.get("QUARTO", "quarto")
             process = subprocess.run(
                 [command, "render"], cwd=project, capture_output=True, text=True,

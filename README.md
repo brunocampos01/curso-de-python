@@ -2,10 +2,18 @@
 
 O [Curso de Python](https://brunocampos01.github.io/curso-de-python/) é gratuito e open source, em português, para quem está começando. Cada aula tem exemplos, saídas salvas e um botão para abrir no Google Colab.
 
+Feito por [brunocampos01](https://linkedin.com/in/brunocampos01/).
+
 > **English:** A free, open-source Python course for beginners. Start with [Basics in English](https://brunocampos01.github.io/curso-de-python/en/).
 >
-> **Español:** Un [curso de Python](https://brunocampos01.github.io/curso-de-python/) gratuito y de código abierto para principiantes, escrito en portugués de Brasil. La traducción al español llegará módulo por módulo.
+> **Español:** Explora la [vista previa en español](https://brunocampos01.github.io/curso-de-python/es/). Las lecciones sin traducir se muestran en portugués con un aviso.
 > [Buscamos a alguien que revise la traducción al español latinoamericano](https://github.com/brunocampos01/curso-de-python/issues/24), empezando por el módulo Básico.
+
+## Prévia do curso
+
+[![Aula de print e comentários com código, saída e botão para abrir no Colab](docs/images/aula-print-e-comentarios.webp)](https://brunocampos01.github.io/curso-de-python/01-basico/01-introducao/02-print-e-comentarios/)
+
+[![Aula sobre o padrão Strategy com diagrama de classes](docs/images/aula-padrao-strategy.webp)](https://brunocampos01.github.io/curso-de-python/04-padroes-de-projeto/04-comportamentais/strategy/01-strategy/)
 
 ## Módulos
 
@@ -33,6 +41,8 @@ Algumas aulas usam pacotes extras, como `pytest` e `numpy`.
 Achou um erro? Abra uma [issue](https://github.com/brunocampos01/curso-de-python/issues) ou mande um pull request com a correção. Para propor uma aula nova, abra uma issue antes.
 
 Faça perguntas na [área de dúvidas](https://github.com/brunocampos01/curso-de-python/discussions/categories/q-a).
+
+Conheça também os [projetos acadêmicos](https://brunocampos01.github.io/curso-de-python/#course-academic-title), com aulas, exercícios e trabalhos universitários.
 
 Leia o [guia de contribuição](CONTRIBUTING.md), o [Código de Conduta](CODE_OF_CONDUCT.md), o [glossário](GLOSSARY.md) e as [decisões de arquitetura](docs/adr).
 
