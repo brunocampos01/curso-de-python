@@ -131,6 +131,22 @@ def test_multilingual_course(tmp_path):
         assert 'href="/curso-de-python/es/"' in header
         assert f'lang="{locale}" hreflang="{locale}" aria-current="page"' in header
         assert 'class="navbar-toggler"' not in header
+        prefix = homepage + "/" if homepage else ""
+        assert f'href="/curso-de-python/{prefix}busca/"' in header
+        search = page(site, prefix + "busca")
+        assert "<title>index " not in search
+        assert 'type="search"' in search
+        assert 'name="scope" value="lessons"' in search
+        assert 'name="scope" value="content"' in search
+        assert 'src="../course-search.js"' in search
+        index_path = site / homepage / "course-search-index.json"
+        docs = json.loads(index_path.read_text(encoding="utf-8"))
+        assert [entry["route"] for entry in docs] == [FIRST + "/", SECOND + "/", THIRD + "/"]
+        assert docs[0]["language"] == ("en" if locale == "en" else "pt-BR")
+        assert docs[0]["title"] == ("First lesson" if locale == "en" else "Primeira aula")
+        contents = [fragment for doc in docs for fragment in doc["fragments"]]
+        assert any(fragment["anchor"] and "print(1)" in fragment["text"] for fragment in contents)
+        assert all("saved-output" not in fragment["text"] and "Colab" not in fragment["text"] for fragment in contents)
         assert "quarto-reader-toggle" in header
         assert 'src="course-cover.webp"' in home
         assert "favicon.png" in home
