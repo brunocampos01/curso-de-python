@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from html import escape
 from pathlib import Path, PurePosixPath
 from urllib.parse import quote, unquote, urlsplit
 
@@ -31,6 +32,7 @@ LANGUAGES = {
     ORIGINAL: {
         "prefix": "", "name": "Português", "title": "Curso de Python",
         "colab": "Abrir no Colab", "text": "Texto", "code": "Código",
+        "next_lesson": "Próxima aula", "course_home": "Voltar ao início do curso",
         "made_by": "Feito por",
         "language_menu": "Idiomas do curso", "sidebar_toggle": "Mostrar ou ocultar o menu de aulas",
         "questions": "Dúvidas", "category": "q-a",
@@ -38,6 +40,7 @@ LANGUAGES = {
     "en": {
         "prefix": "en/", "name": "English", "title": "Python Course",
         "colab": "Open in Colab", "text": "Text", "code": "Code",
+        "next_lesson": "Next lesson", "course_home": "Back to the course home",
         "made_by": "Made by",
         "language_menu": "Course languages", "sidebar_toggle": "Show or hide the lesson menu",
         "questions": "Questions", "category": "q-a",
@@ -48,6 +51,7 @@ LANGUAGES = {
     "es-419": {
         "prefix": "es/", "name": "Español", "title": "Curso de Python",
         "colab": "Abrir en Colab", "text": "Texto", "code": "Código",
+        "next_lesson": "Siguiente lección", "course_home": "Volver al inicio del curso",
         "made_by": "Hecho por",
         "language_menu": "Idiomas del curso", "sidebar_toggle": "Mostrar u ocultar el menú de lecciones",
         "questions": "Preguntas", "category": "q-a",
@@ -217,7 +221,7 @@ class CourseBuild:
             f'[GitHub]({GITHUB}) · [{labels["questions"]}]({GITHUB}/discussions/categories/{labels["category"]})'
         )
 
-    def stage_lesson(self, project, language, path, notebook, originals, source_language, notice):
+    def stage_lesson(self, project, language, path, notebook, originals, source_language, notice, next_path):
         title = notebook_title(notebook)
         titled = False
         for cell in notebook.cells:
@@ -246,10 +250,29 @@ class CourseBuild:
         )
         page = {"title": title}
         metadata = "---\n" + yaml.safe_dump(page, allow_unicode=True) + "---"
-        opening = f'[{labels["colab"]}]({colab}){{.btn .btn-primary}}'
+        opening = (
+            '```{=html}\n'
+            f'<a class="btn btn-primary course-colab" href="{escape(colab)}">{labels["colab"]}</a>\n'
+            '```'
+        )
         if notice:
             opening += f"\n\n::: {{.callout-note appearance=\"simple\"}}\n{notice}\n:::"
         notebook.cells[:0] = [nbformat.v4.new_markdown_cell(metadata), nbformat.v4.new_markdown_cell(opening)]
+        if next_path is None:
+            destination_label = labels["course_home"]
+            destination_url = self.address(language)
+            next_relation = ""
+        else:
+            destination_label = labels["next_lesson"]
+            destination_url = self.address(language, route(next_path))
+            next_relation = ' rel="next"'
+        navigation = (
+            '<div class="course-lesson-navigation">\n'
+            f'<a class="btn btn-outline-primary course-lesson-continue" href="{escape(destination_url)}"'
+            f'{next_relation}>{destination_label}</a>\n'
+            '</div>'
+        )
+        notebook.cells.append(nbformat.v4.new_markdown_cell(navigation))
         destination = project / path.with_suffix("") / "index.ipynb"
         destination.parent.mkdir(parents=True, exist_ok=True)
         nbformat.write(notebook, destination)
@@ -261,7 +284,10 @@ class CourseBuild:
         with tempfile.TemporaryDirectory(prefix="curso-python-") as temporary:
             project = Path(temporary)
             titles = {}
-            for path, original in originals.items():
+            lesson_paths = sorted(originals)
+            next_lessons = dict(zip(lesson_paths, lesson_paths[1:]))
+            for path in lesson_paths:
+                original = originals[path]
                 source_language = ORIGINAL
                 notebook = original
                 notice = ""
@@ -279,7 +305,10 @@ class CourseBuild:
                     else:
                         notice = labels["fallback"]
                 titles[path] = notebook_title(notebook)
-                self.stage_lesson(project, language, path, deepcopy(notebook), originals, source_language, notice)
+                self.stage_lesson(
+                    project, language, path, deepcopy(notebook), originals, source_language, notice,
+                    next_lessons.get(path),
+                )
             navbar = {}
             if len(self.languages) > 1:
                 navbar["right"] = [{

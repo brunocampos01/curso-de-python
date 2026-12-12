@@ -40,6 +40,54 @@ img {
   max-width: 100%;
 }
 
+.course-colab {
+  position: fixed;
+  z-index: 1020;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  display: inline-flex;
+  align-items: center;
+  min-height: 3.25rem;
+  padding: .7rem 1.25rem;
+  font-size: 1.05rem;
+  font-weight: 650;
+  border-radius: .65rem;
+  box-shadow: 0 .35rem 1.3rem rgba(0, 0, 0, .25);
+}
+
+html:has(.course-colab) {
+  scroll-padding-bottom: 6rem;
+}
+
+body:has(.course-colab) {
+  padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
+}
+
+.course-lesson-navigation {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--bs-border-color);
+}
+
+.cell-output pre {
+  padding: .5rem .75rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: .35rem;
+  background-color: var(--bs-body-bg);
+  color: var(--bs-body-color);
+}
+
+.cell-output pre > code {
+  color: inherit;
+}
+
+.quarto-dark .cell-output pre {
+  background-color: #10151d;
+  border-color: #303c4f;
+}
+
 /* Keep the dark lines of transparent course diagrams visible. */
 .quarto-dark main img[src$="-diagrama.png"] {
   background-color: white;
