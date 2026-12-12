@@ -17,6 +17,7 @@ FIRST = "01-basico/01-introducao/01-example"
 SECOND = "01-basico/01-introducao/02-example"
 THIRD = "02-avancado/02-criacionais/example/01-third"
 RAW = "https://raw.githubusercontent.com/brunocampos01/curso-de-python/main"
+AUTHOR_LINK = '<a href="https://linkedin.com/in/brunocampos01/">brunocampos01</a>'
 
 
 def notebook(tree, language, slug, title, contents="", code="print(1)", tags=()):
@@ -109,6 +110,13 @@ def test_multilingual_course(tmp_path):
     for document in (original, translated, spanish):
         assert re.search(r'<body\b[^>]*\bclass="[^"]*\bquarto-dark\b', document)
         assert 'data-mode="light"' in document
+    for homepage, lesson, credit in (
+        ("", original, "Feito por"),
+        ("en", translated, "Made by"),
+        ("es", spanish, "Hecho por"),
+    ):
+        assert f"{credit} {AUTHOR_LINK}" in page(site, homepage)
+        assert f"{credit} {AUTHOR_LINK}" in lesson
     assert "<math " in original
     assert "saved-output" in original
     assert original.index("Primeira aula</span>") < original.index("Segunda aula</span>")

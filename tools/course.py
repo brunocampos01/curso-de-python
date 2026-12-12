@@ -20,6 +20,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "brunocampos01/curso-de-python"
 GITHUB = f"https://github.com/{REPO}"
+AUTHOR_LINKEDIN = "https://linkedin.com/in/brunocampos01/"
 RAW = f"https://raw.githubusercontent.com/{REPO}/main/"
 SITE_PLACEHOLDER = "https://course-address.invalid"
 ORIGINAL = "pt-BR"
@@ -28,12 +29,14 @@ LANGUAGES = {
         "prefix": "", "name": "Português", "title": "Curso de Python",
         "intro": "Escolha uma aula no menu. As saídas dos exemplos já estão salvas.",
         "colab": "Abrir no Colab", "text": "Texto", "code": "Código",
+        "made_by": "Feito por",
         "questions": "Dúvidas", "category": "q-a",
     },
     "en": {
         "prefix": "en/", "name": "English", "title": "Python Course",
         "intro": "Choose a lesson from the menu. Example outputs are included.",
         "colab": "Open in Colab", "text": "Text", "code": "Code",
+        "made_by": "Made by",
         "questions": "Questions", "category": "q-a",
         "fallback": "This lesson hasn't been translated yet. You're reading the original in Portuguese.",
         "outdated": "This translation may be outdated.",
@@ -43,6 +46,7 @@ LANGUAGES = {
         "prefix": "es/", "name": "Español", "title": "Curso de Python",
         "intro": "Elige una lección en el menú. Se incluyen los resultados de los ejemplos.",
         "colab": "Abrir en Colab", "text": "Texto", "code": "Código",
+        "made_by": "Hecho por",
         "questions": "Preguntas", "category": "q-a",
         "fallback": "Esta lección todavía no se ha traducido. Estás leyendo el original en portugués.",
         "outdated": "Es posible que esta traducción esté desactualizada.",
@@ -207,6 +211,7 @@ class CourseBuild:
 
     def footer(self, labels):
         return (
+            f'{labels["made_by"]} [brunocampos01]({AUTHOR_LINKEDIN}) · '
             f'{labels["text"]}: [CC BY-SA 4.0]({GITHUB}/blob/main/LICENSE) · '
             f'{labels["code"]}: [MIT]({GITHUB}/blob/main/LICENSE-CODE) · '
             f'[GitHub]({GITHUB}) · [{labels["questions"]}]({GITHUB}/discussions/categories/{labels["category"]})'
