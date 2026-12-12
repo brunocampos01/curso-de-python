@@ -5,7 +5,7 @@ import subprocess
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 import nbformat
 import pytest
@@ -115,8 +115,17 @@ def test_multilingual_course(tmp_path):
         ("en", translated, "Made by"),
         ("es", spanish, "Hecho por"),
     ):
-        assert f"{credit} {AUTHOR_LINK}" in page(site, homepage)
+        home = page(site, homepage)
+        assert f"{credit} {AUTHOR_LINK}" in home
         assert f"{credit} {AUTHOR_LINK}" in lesson
+        assert 'id="course-print"' in home
+        assert 'src="course-home.js"' in home
+        assert (site / homepage / "course-home.js").is_file()
+        assert 'href="/curso-de-python/es/"' in home
+        assert 'https://github.com/brunocampos01/teoria-da-computacao' in home
+        assert f'href="/curso-de-python/{homepage + "/" if homepage else ""}{FIRST}/"' in home
+        assert "🐍" in lesson
+    assert "Vista previa en español" in page(site, "es")
     assert "<math " in original
     assert "saved-output" in original
     assert original.index("Primeira aula</span>") < original.index("Segunda aula</span>")
@@ -166,7 +175,8 @@ def test_problem_report(tmp_path):
 def test_real_course(tmp_path):
     tree = ROOT / "course"
     site = Path(os.environ.get("COURSE_TEST_SITE", tmp_path / "site"))
-    result, problems = build(tree, site)
+    asset_ref = os.environ.get("COURSE_ASSET_REF", "main")
+    result, problems = build(tree, site, asset_ref=asset_ref)
     assert result.returncode == 0, result.stdout + result.stderr
     assert all(problem["severity"] == "info" for problem in problems)
     for original in (tree / "pt-BR").rglob("*.ipynb"):
@@ -174,18 +184,24 @@ def test_real_course(tmp_path):
         slug = source.with_suffix("").as_posix()
         portuguese_page = page(site, slug)
         english_page = page(site, f"en/{slug}")
+        spanish_page = page(site, f"es/{slug}")
         assert f'href="/curso-de-python/en/{slug}/"' in portuguese_page
+        assert f'href="/curso-de-python/es/{slug}/"' in portuguese_page
         assert 'lang="en"' in english_page
-        assert "/discussions/categories/q-a" in portuguese_page
-        assert "/discussions/categories/q-a" in english_page
+        assert 'lang="es-419"' in spanish_page
+        for document in (portuguese_page, english_page, spanish_page):
+            assert "/discussions/categories/q-a" in document
+            assert AUTHOR_LINK in document
         translated = (tree / "en" / source).is_file()
         if source.parts[0] == "01-basico":
             assert translated, f"Missing English Basics lesson: {source}"
         if not translated:
             assert "reading the original in Portuguese" in english_page
             assert f"/blob/main/course/pt-BR/{source.as_posix()}" in english_page
-    assert not (site / "es").exists()
-    assert_local_assets(site)
+        if not (tree / "es-419" / source).is_file():
+            assert "Estás leyendo el original en portugués" in spanish_page
+            assert f"/blob/main/course/pt-BR/{source.as_posix()}" in spanish_page
+    assert_local_assets(site, RAW.removesuffix("main") + quote(asset_ref))
 
 
 def test_tracking_dry_run(tmp_path):

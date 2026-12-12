@@ -47,20 +47,18 @@ jobs:
       - run: python -m pytest
         env:
           COURSE_TEST_SITE: site
-      - run: python tools/course.py build --languages pt-BR en es-419 --output preview --asset-ref "$GITHUB_SHA"
+          COURSE_ASSET_REF: ${{ github.sha }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: course-reports
-          path: |
-            preview/course-report.json
-            site/course-report.json
+          path: site/course-report.json
           if-no-files-found: ignore
           retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: multilingual-preview
-          path: preview
+          path: site
           retention-days: 7
       - uses: actions/upload-pages-artifact@v3
         if: steps.pages.outputs.enabled == 'true'
@@ -99,6 +97,6 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: course-reports
-      - run: python tools/track_translations.py preview/course-report.json --apply
+      - run: python tools/track_translations.py course-report.json --apply
         env:
           GH_TOKEN: ${{ github.token }}
