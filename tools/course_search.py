@@ -140,6 +140,27 @@ sidebar: false
     <ul></ul>
   </section>
 </div>
-<script src="../course-search.js" defer></script>
 ```
 '''
+
+
+def header_search(language, root):
+    labels = SEARCH[language]
+    messages = " ".join(
+        f'data-{name}="{escape(labels[name])}"'
+        for name in ("empty", "loading", "error", "lessons", "content", "fallback", "total", "one")
+    )
+    return f'''
+<form class="course-header-search" role="search" aria-label="{escape(labels["title"])}" action="{root}busca/" {messages}>
+  <div class="course-header-search-field">
+    <input name="q" type="search" class="form-control" maxlength="160" required
+      aria-label="{escape(labels["title"])}" aria-controls="course-search-suggestions"
+      placeholder="{escape(labels["query"])}" autocomplete="off" enterkeyhint="search">
+    <button type="submit" aria-label="{escape(labels["title"])}"><i class="bi bi-search" aria-hidden="true"></i></button>
+  </div>
+  <div id="course-search-suggestions" hidden>
+    <p role="status"></p>
+    <div></div>
+  </div>
+</form>
+<script src="{root}course-search.js" defer></script>'''

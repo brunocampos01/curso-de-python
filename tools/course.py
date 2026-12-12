@@ -18,7 +18,7 @@ import nbformat
 import yaml
 
 from course_home import render_home, section_title
-from course_search import SEARCH, lesson_fragments, search_page
+from course_search import SEARCH, header_search, lesson_fragments, search_page
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -409,6 +409,14 @@ class CourseBuild:
                     if relative in search_index:
                         search_index[relative]["fragments"] = lesson_fragments(content)
                     if SITE_PLACEHOLDER in content:
+                        search_link = re.escape(self.address(language, "busca/"))
+                        content = re.sub(
+                            rf'<a href="{search_link}"[^>]*class="quarto-navigation-tool[^"]*"[^>]*>.*?</a>',
+                            lambda _: header_search(language, self.base_path + labels["prefix"]),
+                            content,
+                            count=1,
+                            flags=re.DOTALL,
+                        )
                         for locale in self.languages:
                             href = self.address(locale, CURRENT_ROUTE)
                             link = f'<a class="dropdown-item" href="{href}"'

@@ -132,13 +132,15 @@ def test_multilingual_course(tmp_path):
         assert f'lang="{locale}" hreflang="{locale}" aria-current="page"' in header
         assert 'class="navbar-toggler"' not in header
         prefix = homepage + "/" if homepage else ""
-        assert f'href="/curso-de-python/{prefix}busca/"' in header
+        assert f'action="/curso-de-python/{prefix}busca/"' in header
+        assert 'aria-controls="course-search-suggestions"' in header
+        assert f'src="/curso-de-python/{prefix}course-search.js"' in header
         search = page(site, prefix + "busca")
         assert "<title>index " not in search
         assert 'type="search"' in search
         assert 'name="scope" value="lessons"' in search
         assert 'name="scope" value="content"' in search
-        assert 'src="../course-search.js"' in search
+        assert search.count("course-search.js") == 1
         index_path = site / homepage / "course-search-index.json"
         docs = json.loads(index_path.read_text(encoding="utf-8"))
         assert [entry["route"] for entry in docs] == [FIRST + "/", SECOND + "/", THIRD + "/"]
