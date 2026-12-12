@@ -6,8 +6,7 @@ Feito por [brunocampos01](https://linkedin.com/in/brunocampos01/).
 
 > **English:** A free, open-source Python course for beginners. Start with [Basics in English](https://brunocampos01.github.io/curso-de-python/en/).
 >
-> **Español:** Explora la [vista previa en español](https://brunocampos01.github.io/curso-de-python/es/). Las lecciones sin traducir se muestran en portugués con un aviso.
-> [Buscamos a alguien que revise la traducción al español latinoamericano](https://github.com/brunocampos01/curso-de-python/issues/24), empezando por el módulo Básico.
+> **Español:** Empieza con [Fundamentos en español latinoamericano](https://brunocampos01.github.io/curso-de-python/es/). Las lecciones sin traducir de los módulos siguientes se muestran en portugués con un aviso.
 
 ## Prévia do curso
 

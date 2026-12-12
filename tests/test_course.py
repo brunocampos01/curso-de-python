@@ -125,7 +125,7 @@ def test_multilingual_course(tmp_path):
         assert 'https://github.com/brunocampos01/teoria-da-computacao' in home
         assert f'href="/curso-de-python/{homepage + "/" if homepage else ""}{FIRST}/"' in home
         assert "🐍" in lesson
-    assert "Vista previa en español" in page(site, "es")
+    assert "Las lecciones que aún no se han traducido" in page(site, "es")
     assert "<math " in original
     assert "saved-output" in original
     assert original.index("Primeira aula</span>") < original.index("Segunda aula</span>")
@@ -193,12 +193,17 @@ def test_real_course(tmp_path):
             assert "/discussions/categories/q-a" in document
             assert AUTHOR_LINK in document
         translated = (tree / "en" / source).is_file()
+        spanish_translated = (tree / "es-419" / source).is_file()
         if source.parts[0] == "01-basico":
             assert translated, f"Missing English Basics lesson: {source}"
+            assert spanish_translated, f"Missing Spanish Basics lesson: {source}"
         if not translated:
             assert "reading the original in Portuguese" in english_page
             assert f"/blob/main/course/pt-BR/{source.as_posix()}" in english_page
-        if not (tree / "es-419" / source).is_file():
+        if spanish_translated:
+            assert "Estás leyendo el original en portugués" not in spanish_page
+            assert f"/blob/main/course/es-419/{source.as_posix()}" in spanish_page
+        else:
             assert "Estás leyendo el original en portugués" in spanish_page
             assert f"/blob/main/course/pt-BR/{source.as_posix()}" in spanish_page
     assert_local_assets(site, RAW.removesuffix("main") + quote(asset_ref))

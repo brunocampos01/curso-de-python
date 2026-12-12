@@ -42,8 +42,7 @@ HOME = {
         "greeting": "Hola", "example_name": "Ana", "output": "Resultado",
         "academic": "Proyectos académicos", "show_projects": "Ver los repositorios de estudio",
         "academic_intro": "Clases, ejercicios y proyectos universitarios de Bruno Campos.",
-        "preview": "Vista previa en español. Las lecciones sin traducir se muestran en portugués con un aviso.",
-        "volunteer": "Ayuda a revisar la traducción",
+        "notice": "Las lecciones que aún no se han traducido se muestran en portugués con un aviso.",
     },
 }
 
@@ -52,7 +51,7 @@ def section_title(slug, title):
     return f"{SECTION_ICONS.get(slug, '📂')} {title}"
 
 
-def render_home(language, switcher, modules, projects, repository, author_github):
+def render_home(language, switcher, modules, projects, author_github):
     labels = HOME[language]
     first_lesson = escape(modules[0][1])
     parts = ['<div class="course-home">']
@@ -66,9 +65,8 @@ def render_home(language, switcher, modules, projects, repository, author_github
                 f'{escape(option["text"])}</a>'
             )
         parts.append("</nav>")
-    if "preview" in labels:
-        parts.append(f'''<p class="course-preview">{labels["preview"]}
-            <a href="{repository}/issues/24">{labels["volunteer"]}</a>.</p>''')
+    if "notice" in labels:
+        parts.append(f'<p class="course-preview">{labels["notice"]}</p>')
 
     name = labels["example_name"]
     greeting = labels["greeting"]
