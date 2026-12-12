@@ -19,6 +19,7 @@ THIRD = "02-avancado/02-criacionais/example/01-third"
 RAW = "https://raw.githubusercontent.com/brunocampos01/curso-de-python/main"
 AUTHOR_LINK = '<a href="https://linkedin.com/in/brunocampos01/">brunocampos01</a>'
 CONTINUE_LINK = re.compile(r'<a\b[^>]*\bcourse-lesson-continue\b[^>]*>')
+RENDERED_CELL = re.compile(r'<div id="[^"]+" class="cell(?: [^"]*)?"[^>]*>')
 
 
 def notebook(tree, language, slug, title, contents="", code="print(1)", tags=()):
@@ -93,7 +94,10 @@ def test_multilingual_course(tmp_path):
     contents.cells[-1].outputs[0].text = "different saved-output\n"
     nbformat.write(contents, first)
     contents = nbformat.read(second, as_version=4)
-    contents.cells[-1].source = "print(2)"
+    contents.cells[-1].source = "value = 2"
+    contents.cells[-1].outputs = [nbformat.v4.new_output(
+        "display_data", data={"text/plain": "Executada sem saída."}, metadata={"course_no_output": True},
+    )]
     nbformat.write(contents, second)
 
     revision = "0123456789abcdef0123456789abcdef01234567"
@@ -133,6 +137,7 @@ def test_multilingual_course(tmp_path):
         assert f'href="/curso-de-python/{homepage + "/" if homepage else ""}{FIRST}/"' in home
         assert "🐍" in lesson
     assert "Las lecciones que aún no se han traducido" in page(site, "es")
+    assert "Ejecutada sin salida." in page(site, f"es/{SECOND}")
     assert "<math " in original
     assert "mermaid" in original and "flowchart LR" in original
     assert "saved-output" in original
@@ -180,6 +185,7 @@ def test_problem_report(tmp_path):
     broken = notebook(tree, "pt-BR", bad_path, "Broken", assets, "if")
     contents = nbformat.read(broken, as_version=4)
     contents.cells[-1].execution_count = 3
+    contents.cells[-1].outputs = []
     nbformat.write(contents, broken)
     notebook(tree, "en", FIRST, "Missing stamp")
     result, problems = build(tree, site, "pt-BR", "en")
@@ -187,7 +193,7 @@ def test_problem_report(tmp_path):
     assert {(p["code"], p["path"]) for p in problems} == {
         *((code, bad_path + ".ipynb") for code in (
             "bad-slug", "broken-lesson-link", "compile", "external-image",
-            "missing-companion", "missing-image", "unnormalized",
+            "missing-companion", "missing-image", "missing-output", "unnormalized",
         )),
         ("missing-hash", FIRST + ".ipynb"),
     }
@@ -214,13 +220,27 @@ def test_real_course(tmp_path):
         assert 'lang="es-419"' in spanish_page
         next_lesson = next_lessons.get(source)
         next_slug = next_lesson.with_suffix("").as_posix() + "/" if next_lesson else ""
-        for prefix, document in (("", portuguese_page), ("en/", english_page), ("es/", spanish_page)):
+        documents = (
+            ("", "pt-BR", portuguese_page),
+            ("en/", "en", english_page),
+            ("es/", "es-419", spanish_page),
+        )
+        for prefix, locale, document in documents:
             assert "/discussions/categories/q-a" in document
             assert AUTHOR_LINK in document
             continuation = CONTINUE_LINK.search(document)
             assert continuation and f'href="/curso-de-python/{prefix}{next_slug}"' in continuation[0]
             assert ('rel="next"' in continuation[0]) == bool(next_lesson)
             assert document.count('class="btn btn-primary course-colab"') == 1
+            lesson_content = document.split("</main>", 1)[0]
+            rendered_cells = RENDERED_CELL.split(lesson_content)[1:]
+            notebook_path = tree / locale / source
+            if not notebook_path.is_file():
+                notebook_path = tree / "pt-BR" / source
+            notebook = nbformat.read(notebook_path, as_version=4)
+            assert len(rendered_cells) == sum(cell.cell_type == "code" for cell in notebook.cells), (prefix, slug)
+            for number, cell in enumerate(rendered_cells, 1):
+                assert 'class="cell-output ' in cell, (prefix, slug, number)
         translated = (tree / "en" / source).is_file()
         spanish_translated = (tree / "es-419" / source).is_file()
         if source.parts[0] == "01-basico" or source.parts[:2] == ("02-avancado", "08-ecossistema-python"):

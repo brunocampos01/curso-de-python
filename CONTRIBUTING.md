@@ -25,6 +25,13 @@ saved outputs, tag a cell that intentionally raises an exception with
 with `nbstripout --keep-output`. For an interactive example, save a real run
 using sample input and ensure its prompt and response appear in the output.
 
+With Jupyter and a Python 3.13 kernel installed, run
+`python tools/save_outputs.py path/to/lesson.ipynb` to refresh the results.
+The command records a status for code cells that run without producing output.
+For lessons that call `input()`, set the notebook's `course_inputs` metadata to
+the sample responses in order. The build validates saved outputs without
+starting a kernel.
+
 The workflow builds the site on every PR and on `main`. On `main`, it publishes
 when GitHub Pages is enabled with GitHub Actions as the source. While Pages is
 disabled, the workflow provides the site in the `production-site` artifact.
