@@ -76,7 +76,8 @@ def assert_local_assets(site, asset_base=RAW):
 
 def test_multilingual_course(tmp_path):
     tree, site = tmp_path / "content", tmp_path / "site"
-    first = notebook(tree, "pt-BR", FIRST, "Primeira aula", "[Próxima](02-example.ipynb) e $x^2$.",
+    first = notebook(tree, "pt-BR", FIRST, "Primeira aula",
+                     "[Próxima](02-example.ipynb) e $x^2$.\n\n```mermaid\nflowchart LR\n  A --> B\n```",
                      "raise RuntimeError('never executed by the build')")
     second = notebook(tree, "pt-BR", SECOND, "Segunda aula")
     figure = Path(THIRD).parent / "figure.svg"
@@ -121,12 +122,18 @@ def test_multilingual_course(tmp_path):
         assert 'id="course-print"' in home
         assert 'src="course-home.js"' in home
         assert (site / homepage / "course-home.js").is_file()
-        assert 'href="/curso-de-python/es/"' in home
+        header = home.split("</header>", 1)[0]
+        assert 'href="/curso-de-python/es/"' in header
+        assert "quarto-reader-toggle" in header
+        assert 'src="course-cover.webp"' in home
+        assert "favicon.png" in home
+        assert (site / homepage / "favicon.png").is_file()
         assert 'https://github.com/brunocampos01/teoria-da-computacao' in home
         assert f'href="/curso-de-python/{homepage + "/" if homepage else ""}{FIRST}/"' in home
         assert "🐍" in lesson
     assert "Las lecciones que aún no se han traducido" in page(site, "es")
     assert "<math " in original
+    assert "mermaid" in original and "flowchart LR" in original
     assert "saved-output" in original
     assert original.index("Primeira aula</span>") < original.index("Segunda aula</span>")
     assert f"/curso-de-python/{SECOND}/" in original
@@ -135,7 +142,8 @@ def test_multilingual_course(tmp_path):
     assert "translation may be outdated" in page(site, f"en/{SECOND}")
     assert "reading the original in Portuguese" in fallback
     assert "todavía no se ha traducido" in spanish
-    assert f"/curso-de-python/en/{FIRST}/" in original
+    assert f"/curso-de-python/en/{FIRST}/" in original.split("</header>", 1)[0]
+    assert f"/curso-de-python/en/{FIRST}/" not in original.split("<main", 1)[1]
     assert f"/curso-de-python/es/{THIRD}/" in fallback
     assert f"/blob/main/course/pt-BR/{THIRD}.ipynb" in fallback
     assert f"/blob/main/course/en/{FIRST}.ipynb" in translated
