@@ -18,6 +18,7 @@ import nbformat
 import yaml
 
 from course_home import render_home, section_title
+from course_search import SEARCH, lesson_fragments, search_page
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,7 +37,6 @@ LANGUAGES = {
         "no_output": "Executada sem saída.",
         "made_by": "Feito por",
         "language_menu": "Idiomas do curso", "sidebar_toggle": "Mostrar ou ocultar o menu de aulas",
-        "search_placeholder": "Buscar aulas",
         "questions": "Dúvidas", "category": "q-a",
     },
     "en": {
@@ -46,7 +46,6 @@ LANGUAGES = {
         "no_output": "Executed without output.",
         "made_by": "Made by",
         "language_menu": "Course languages", "sidebar_toggle": "Show or hide the lesson menu",
-        "search_placeholder": "Search lessons",
         "questions": "Questions", "category": "q-a",
         "fallback": "This lesson hasn't been translated yet. You're reading the original in Portuguese.",
         "outdated": "This translation may be outdated.",
@@ -59,7 +58,6 @@ LANGUAGES = {
         "no_output": "Ejecutada sin salida.",
         "made_by": "Hecho por",
         "language_menu": "Idiomas del curso", "sidebar_toggle": "Mostrar u ocultar el menú de lecciones",
-        "search_placeholder": "Buscar lecciones",
         "questions": "Preguntas", "category": "q-a",
         "fallback": "Esta lección todavía no se ha traducido. Estás leyendo el original en portugués.",
         "outdated": "Es posible que esta traducción esté desactualizada.",
@@ -281,7 +279,7 @@ class CourseBuild:
             '```'
         )
         if notice:
-            opening += f"\n\n::: {{.callout-note appearance=\"simple\"}}\n{notice}\n:::"
+            opening += f"\n\n::: {{.callout-note .course-translation-notice appearance=\"simple\"}}\n{notice}\n:::"
         notebook.cells[:0] = [nbformat.v4.new_markdown_cell(metadata), nbformat.v4.new_markdown_cell(opening)]
         if next_path is None:
             destination_label = labels["course_home"]
@@ -309,6 +307,7 @@ class CourseBuild:
         with tempfile.TemporaryDirectory(prefix="curso-python-") as temporary:
             project = Path(temporary)
             titles = {}
+            search_index = {}
             lesson_paths = sorted(originals)
             next_lessons = dict(zip(lesson_paths, lesson_paths[1:]))
             for path in lesson_paths:
@@ -330,11 +329,17 @@ class CourseBuild:
                     else:
                         notice = labels["fallback"]
                 titles[path] = notebook_title(notebook)
+                search_index[path.with_suffix("") / "index.html"] = {
+                    "route": route(path), "title": titles[path], "language": source_language,
+                    "topics": [self.section_label(language, name) for name in path.parts[:-1]],
+                }
                 self.stage_lesson(
                     project, language, path, deepcopy(notebook), originals, source_language, notice,
                     next_lessons.get(path),
                 )
-            navbar = {}
+            navbar = {"tools": [{
+                "icon": "search", "text": SEARCH[language]["title"], "href": self.address(language, "busca/"),
+            }]}
             if len(self.languages) > 1:
                 navbar["collapse"] = False
                 navbar["right"] = [{
@@ -344,12 +349,11 @@ class CourseBuild:
                 }]
             settings = {
                 "project": {"type": "website", "output-dir": "_site",
-                            "resources": ["course-home.js", "course-cover.webp", "favicon.png"]},
+                            "resources": ["course-home.js", "course-search.js", "course-cover.webp", "favicon.png"]},
                 "lang": language,
                 "language": {
                     "toggle-reader-mode": labels["sidebar_toggle"],
                     "toggle-sidebar": labels["sidebar_toggle"],
-                    "search-text-placeholder": labels["search_placeholder"],
                 },
                 "execute": {"enabled": False},
                 "format": {"html": {
@@ -361,7 +365,7 @@ class CourseBuild:
                     "favicon": "favicon.png",
                     "reader-mode": True,
                     "navbar": navbar,
-                    "search": {"location": "navbar", "type": "overlay"},
+                    "search": False,
                     "sidebar": {"style": "docked", "collapse-level": 2,
                                 "contents": self.sidebar(titles, language)},
                     "page-footer": self.footer(labels),
@@ -380,7 +384,10 @@ class CourseBuild:
             )
             homepage = f'---\ntitle: {labels["title"]}\n---\n\n```{{=html}}\n{home_content}\n```\n'
             (project / "index.qmd").write_text(homepage, encoding="utf-8")
-            for asset in ("course.css", "course-layout.scss", "course-dark.scss", "course-home.js",
+            search_directory = project / "busca"
+            search_directory.mkdir()
+            (search_directory / "index.qmd").write_text(search_page(language), encoding="utf-8")
+            for asset in ("course.css", "course-layout.scss", "course-dark.scss", "course-home.js", "course-search.js",
                           "assets/course-cover.webp", "assets/favicon.png"):
                 source = ROOT / "tools" / asset
                 shutil.copyfile(source, project / source.name)
@@ -396,19 +403,25 @@ class CourseBuild:
                 if not (built / path.with_suffix("") / "index.html").is_file():
                     self.problem("render", language, path, "Quarto did not produce a page.")
             if built.exists():
-                for document in [*built.rglob("*.html"), built / "search.json"]:
-                    if document.is_file():
-                        content = document.read_text(encoding="utf-8")
-                        if SITE_PLACEHOLDER in content:
-                            for locale in self.languages:
-                                href = self.address(locale, CURRENT_ROUTE)
-                                link = f'<a class="dropdown-item" href="{href}"'
-                                current = ' aria-current="page"' if locale == language else ""
-                                content = content.replace(link, f'{link} lang="{locale}" hreflang="{locale}"{current}')
-                            location = document.parent.relative_to(built)
-                            page_route = location.as_posix() + "/" if location.parts else ""
-                            content = content.replace(CURRENT_ROUTE, page_route).replace(SITE_PLACEHOLDER, "")
-                            document.write_text(content, encoding="utf-8")
+                for document in built.rglob("*.html"):
+                    content = document.read_text(encoding="utf-8")
+                    relative = document.relative_to(built)
+                    if relative in search_index:
+                        search_index[relative]["fragments"] = lesson_fragments(content)
+                    if SITE_PLACEHOLDER in content:
+                        for locale in self.languages:
+                            href = self.address(locale, CURRENT_ROUTE)
+                            link = f'<a class="dropdown-item" href="{href}"'
+                            current = ' aria-current="page"' if locale == language else ""
+                            content = content.replace(link, f'{link} lang="{locale}" hreflang="{locale}"{current}')
+                        location = relative.parent
+                        page_route = location.as_posix() + "/" if location.parts else ""
+                        content = content.replace(CURRENT_ROUTE, page_route).replace(SITE_PLACEHOLDER, "")
+                        document.write_text(content, encoding="utf-8")
+                (built / "course-search-index.json").write_text(
+                    json.dumps(list(search_index.values()), ensure_ascii=False, separators=(",", ":")),
+                    encoding="utf-8",
+                )
                 destination = self.output / labels["prefix"]
                 shutil.copytree(built, destination, dirs_exist_ok=True)
 

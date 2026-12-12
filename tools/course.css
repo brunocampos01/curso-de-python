@@ -16,7 +16,7 @@ body.quarto-dark {
   --course-focus: #8ab4f8;
 }
 
-:where(#quarto-header, #quarto-sidebar, main, .nav-footer, .aa-DetachedContainer)
+:where(#quarto-header, #quarto-sidebar, main, .nav-footer)
   :is(a, button, input, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--course-focus);
   outline-offset: 2px;
@@ -52,8 +52,7 @@ body.quarto-dark {
 }
 
 .navbar .dropdown-toggle,
-.navbar .quarto-navigation-tool,
-.navbar .aa-DetachedSearchButton {
+.navbar .quarto-navigation-tool {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -373,4 +372,80 @@ body:has(.course-colab) {
 
 .course-projects p {
   margin: .2rem 0 0;
+}
+
+.course-search-page {
+  max-width: 46rem;
+}
+
+.course-search-page .form-control {
+  min-height: 48px;
+  margin-block: .35rem .85rem;
+}
+
+.course-search-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+}
+
+.course-search-filters label {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 44px;
+  padding: .35rem .65rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: .4rem;
+  cursor: pointer;
+}
+
+.course-search-filters label:has(:checked) {
+  border-color: var(--course-focus);
+  background: color-mix(in srgb, var(--course-focus) 12%, var(--bs-body-bg));
+}
+
+.course-search-filters input {
+  margin: 0;
+  accent-color: var(--course-focus);
+}
+
+#course-search-status,
+.course-search-context {
+  color: var(--bs-secondary-color);
+}
+
+#course-search-status {
+  margin-block: 1rem;
+}
+
+.course-search-page ul {
+  padding: 0;
+  list-style: none;
+}
+
+.course-search-page li {
+  padding-block: .65rem;
+  border-bottom: 1px solid var(--bs-border-color);
+  overflow-wrap: anywhere;
+}
+
+.course-search-page li > a {
+  font-size: 1.08rem;
+  font-weight: 650;
+}
+
+.course-search-page li p {
+  margin-block: .2rem;
+}
+
+.course-search-context {
+  font-size: .85rem;
+}
+
+.course-search-page mark {
+  padding: 0 .08em;
+  border-radius: .15em;
+  background: #ffdf84;
+  color: #282016;
 }
