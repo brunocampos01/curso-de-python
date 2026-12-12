@@ -1,6 +1,7 @@
 :root {
   --bs-body-font-family: system-ui, sans-serif;
   --bs-font-monospace: ui-monospace, "Cascadia Mono", "Liberation Mono", monospace;
+  --course-focus: #174fa0;
 }
 
 html {
@@ -9,6 +10,55 @@ html {
 
 html:has(body.quarto-dark) {
   color-scheme: dark;
+}
+
+body.quarto-dark {
+  --course-focus: #8ab4f8;
+}
+
+:where(#quarto-header, #quarto-sidebar, main, .nav-footer, .aa-DetachedContainer)
+  :is(a, button, input, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--course-focus);
+  outline-offset: 2px;
+}
+
+#quarto-header .navbar :focus-visible {
+  outline-color: #fff;
+}
+
+#quarto-header .navbar .dropdown-item:focus-visible {
+  outline-color: var(--course-focus);
+  outline-offset: -3px;
+}
+
+.navbar .dropdown-menu {
+  padding: .25rem;
+  border-radius: .5rem;
+  box-shadow: 0 .5rem 1.25rem rgba(0, 0, 0, .2);
+}
+
+.navbar .dropdown-item {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: .75rem;
+  border-inline-start: 3px solid transparent;
+  border-radius: .25rem;
+}
+
+.navbar .dropdown-item[aria-current="page"] {
+  border-inline-start-color: var(--course-focus);
+  font-weight: 700;
+}
+
+.navbar .dropdown-toggle,
+.navbar .quarto-navigation-tool,
+.navbar .aa-DetachedSearchButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .quarto-reader-toggle .bi::before {
@@ -31,7 +81,77 @@ html:has(body.quarto-dark) {
 }
 
 @media (max-width: 991.98px) {
-  .quarto-reader-toggle {
+  #quarto-header .navbar-container {
+    gap: .125rem;
+    flex-wrap: nowrap;
+  }
+
+  #quarto-header .navbar-brand-container {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  #quarto-header .navbar-brand {
+    display: block;
+    margin-inline-end: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #quarto-header .navbar-nav {
+    order: 2;
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  #quarto-header .navbar-nav .dropdown-menu {
+    position: absolute;
+    inset: 100% 0 auto auto;
+    min-width: 10rem;
+  }
+
+  #quarto-header .navbar .quarto-reader-toggle {
+    display: none;
+  }
+
+  #quarto-sidebar {
+    min-height: 0;
+    overscroll-behavior-y: contain;
+  }
+
+  #quarto-sidebar .sidebar-item-text {
+    padding-block: .35rem;
+  }
+
+  .quarto-secondary-nav .quarto-btn-toggle {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 575.98px) {
+  #quarto-header .navbar {
+    padding-inline: .375rem;
+  }
+
+  #quarto-header .navbar-container {
+    padding-inline: 0;
+  }
+
+  #quarto-header .navbar-title {
+    font-size: 1.125rem;
+  }
+
+  .navbar .dropdown-toggle:has(.bi-translate) .menu-text {
+    display: none;
+  }
+
+  .quarto-secondary-nav .breadcrumb-item:not(:last-child) {
+    display: none;
+  }
+
+  .quarto-secondary-nav .breadcrumb-item:last-child::before {
     display: none;
   }
 }
@@ -73,6 +193,20 @@ body:has(.course-colab) {
   border-top: 1px solid var(--bs-border-color);
 }
 
+.code-copy-outer-scaffold > .code-copy-button {
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  min-height: 32px;
+  margin: .2rem;
+  border-radius: .25rem;
+  background-color: var(--quarto-scss-export-code-block-bg, var(--bs-body-bg));
+}
+
+.code-copy-outer-scaffold pre.code-with-copy {
+  padding-inline-end: 2.65rem;
+}
+
 .cell-output pre {
   padding: .5rem .75rem;
   border: 1px solid var(--bs-border-color);
@@ -100,7 +234,6 @@ body:has(.course-colab) {
   --course-border: #cdd9ea;
   --course-output: #dcefe6;
   --course-output-text: #18523e;
-  --course-focus: #174fa0;
   max-width: 64rem;
 }
 
@@ -109,12 +242,6 @@ body:has(.course-colab) {
   --course-border: #34445c;
   --course-output: #142821;
   --course-output-text: #b7ebd1;
-  --course-focus: #8ab4f8;
-}
-
-.course-home :focus-visible {
-  outline: 2px solid var(--course-focus);
-  outline-offset: 4px;
 }
 
 .course-cover {

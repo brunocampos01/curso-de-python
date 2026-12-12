@@ -36,6 +36,7 @@ LANGUAGES = {
         "no_output": "Executada sem saída.",
         "made_by": "Feito por",
         "language_menu": "Idiomas do curso", "sidebar_toggle": "Mostrar ou ocultar o menu de aulas",
+        "search_placeholder": "Buscar aulas",
         "questions": "Dúvidas", "category": "q-a",
     },
     "en": {
@@ -45,6 +46,7 @@ LANGUAGES = {
         "no_output": "Executed without output.",
         "made_by": "Made by",
         "language_menu": "Course languages", "sidebar_toggle": "Show or hide the lesson menu",
+        "search_placeholder": "Search lessons",
         "questions": "Questions", "category": "q-a",
         "fallback": "This lesson hasn't been translated yet. You're reading the original in Portuguese.",
         "outdated": "This translation may be outdated.",
@@ -57,6 +59,7 @@ LANGUAGES = {
         "no_output": "Ejecutada sin salida.",
         "made_by": "Hecho por",
         "language_menu": "Idiomas del curso", "sidebar_toggle": "Mostrar u ocultar el menú de lecciones",
+        "search_placeholder": "Buscar lecciones",
         "questions": "Preguntas", "category": "q-a",
         "fallback": "Esta lección todavía no se ha traducido. Estás leyendo el original en portugués.",
         "outdated": "Es posible que esta traducción esté desactualizada.",
@@ -333,6 +336,7 @@ class CourseBuild:
                 )
             navbar = {}
             if len(self.languages) > 1:
+                navbar["collapse"] = False
                 navbar["right"] = [{
                     "text": labels["name"], "icon": "translate", "aria-label": labels["language_menu"],
                     "menu": [{"text": LANGUAGES[locale]["name"], "href": self.address(locale, CURRENT_ROUTE)}
@@ -342,11 +346,15 @@ class CourseBuild:
                 "project": {"type": "website", "output-dir": "_site",
                             "resources": ["course-home.js", "course-cover.webp", "favicon.png"]},
                 "lang": language,
-                "language": {"toggle-reader-mode": labels["sidebar_toggle"]},
+                "language": {
+                    "toggle-reader-mode": labels["sidebar_toggle"],
+                    "toggle-sidebar": labels["sidebar_toggle"],
+                    "search-text-placeholder": labels["search_placeholder"],
+                },
                 "execute": {"enabled": False},
                 "format": {"html": {
                     "theme": {"dark": ["course-layout.scss", "course-dark.scss"], "light": "course-layout.scss"},
-                    "css": "course.css", "html-math-method": "mathml",
+                    "css": "course.css", "html-math-method": "mathml", "code-copy": True,
                 }},
                 "website": {
                     "title": labels["title"],
@@ -392,6 +400,11 @@ class CourseBuild:
                     if document.is_file():
                         content = document.read_text(encoding="utf-8")
                         if SITE_PLACEHOLDER in content:
+                            for locale in self.languages:
+                                href = self.address(locale, CURRENT_ROUTE)
+                                link = f'<a class="dropdown-item" href="{href}"'
+                                current = ' aria-current="page"' if locale == language else ""
+                                content = content.replace(link, f'{link} lang="{locale}" hreflang="{locale}"{current}')
                             location = document.parent.relative_to(built)
                             page_route = location.as_posix() + "/" if location.parts else ""
                             content = content.replace(CURRENT_ROUTE, page_route).replace(SITE_PLACEHOLDER, "")

@@ -116,10 +116,10 @@ def test_multilingual_course(tmp_path):
     for document in (original, translated, spanish):
         assert re.search(r'<body\b[^>]*\bclass="[^"]*\bquarto-dark\b', document)
         assert 'data-mode="light"' in document
-    for homepage, lesson, credit in (
-        ("", original, "Feito por"),
-        ("en", translated, "Made by"),
-        ("es", spanish, "Hecho por"),
+    for homepage, locale, lesson, credit in (
+        ("", "pt-BR", original, "Feito por"),
+        ("en", "en", translated, "Made by"),
+        ("es", "es-419", spanish, "Hecho por"),
     ):
         home = page(site, homepage)
         assert f"{credit} {AUTHOR_LINK}" in home
@@ -129,6 +129,8 @@ def test_multilingual_course(tmp_path):
         assert (site / homepage / "course-home.js").is_file()
         header = home.split("</header>", 1)[0]
         assert 'href="/curso-de-python/es/"' in header
+        assert f'lang="{locale}" hreflang="{locale}" aria-current="page"' in header
+        assert 'class="navbar-toggler"' not in header
         assert "quarto-reader-toggle" in header
         assert 'src="course-cover.webp"' in home
         assert "favicon.png" in home
