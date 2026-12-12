@@ -2,7 +2,7 @@
 
 O [Curso de Python](https://brunocampos01.github.io/curso-de-python/) é gratuito e open source, em português, para quem está começando. Cada aula tem exemplos, saídas salvas e um botão para abrir no Google Colab.
 
-> **English:** A free, open-source Python course for beginners. Visit the [course website in Brazilian Portuguese](https://brunocampos01.github.io/curso-de-python/) or browse the [English Basics notebooks](course/en/01-basico).
+> **English:** A free, open-source Python course for beginners. Start with [Basics in English](https://brunocampos01.github.io/curso-de-python/en/).
 >
 > **Español:** Un [curso de Python](https://brunocampos01.github.io/curso-de-python/) gratuito y de código abierto para principiantes, escrito en portugués de Brasil. La traducción al español llegará módulo por módulo.
 

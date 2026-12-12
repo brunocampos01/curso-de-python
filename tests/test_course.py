@@ -157,11 +157,22 @@ def test_real_course(tmp_path):
     site = Path(os.environ.get("COURSE_TEST_SITE", tmp_path / "site"))
     result, problems = build(tree, site)
     assert result.returncode == 0, result.stdout + result.stderr
-    assert not problems
+    assert all(problem["severity"] == "info" for problem in problems)
     for original in (tree / "pt-BR").rglob("*.ipynb"):
-        path = original.relative_to(tree / "pt-BR").with_suffix("")
-        assert (site / path / "index.html").is_file()
-    assert not (site / "en").exists()
+        source = original.relative_to(tree / "pt-BR")
+        slug = source.with_suffix("").as_posix()
+        portuguese_page = page(site, slug)
+        english_page = page(site, f"en/{slug}")
+        assert f'href="/curso-de-python/en/{slug}/"' in portuguese_page
+        assert 'lang="en"' in english_page
+        assert "/discussions/categories/q-a" in portuguese_page
+        assert "/discussions/categories/q-a" in english_page
+        translated = (tree / "en" / source).is_file()
+        if source.parts[0] == "01-basico":
+            assert translated, f"Missing English Basics lesson: {source}"
+        if not translated:
+            assert "reading the original in Portuguese" in english_page
+            assert f"/blob/main/course/pt-BR/{source.as_posix()}" in english_page
     assert not (site / "es").exists()
     assert_local_assets(site)
 

@@ -53,7 +53,7 @@ SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 HEADING = re.compile(r"^#{1,6}[ \t]+(.+?)\s*$", re.MULTILINE)
 LINK = re.compile(r'(!?\[[^\]\n]*\]\(<?)([^\s)>]+)(>?[^)\n]*\))')
 IMAGE = re.compile(r'''(<img\b[^>]*?\bsrc\s*=\s*["'])([^"']+)(["'])''', re.I)
-PUBLISHED = (ORIGINAL,)
+PUBLISHED = (ORIGINAL, "en")
 
 
 def source_hash(notebook):
