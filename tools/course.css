@@ -81,6 +81,10 @@ body.quarto-dark {
 }
 
 @media (max-width: 991.98px) {
+  #quarto-header:has(.navbar .dropdown-menu.show) {
+    z-index: 1060;
+  }
+
   #quarto-header .navbar-container {
     gap: .125rem;
     flex-wrap: nowrap;
