@@ -455,6 +455,11 @@ body:has(.course-colab) {
   overflow: visible;
 }
 
+#quarto-header .quarto-navbar-tools:has(.course-header-search) {
+  display: flex;
+  align-items: center;
+}
+
 .course-header-search {
   position: relative;
   width: clamp(11rem, 22vw, 21rem);
