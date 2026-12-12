@@ -25,18 +25,21 @@ GITHUB = f"https://github.com/{REPO}"
 AUTHOR_LINKEDIN = "https://linkedin.com/in/brunocampos01/"
 RAW = f"https://raw.githubusercontent.com/{REPO}/main/"
 SITE_PLACEHOLDER = "https://course-address.invalid"
+CURRENT_ROUTE = "course-current-page-placeholder/"
 ORIGINAL = "pt-BR"
 LANGUAGES = {
     ORIGINAL: {
         "prefix": "", "name": "Português", "title": "Curso de Python",
         "colab": "Abrir no Colab", "text": "Texto", "code": "Código",
         "made_by": "Feito por",
+        "language_menu": "Idiomas do curso", "sidebar_toggle": "Mostrar ou ocultar o menu de aulas",
         "questions": "Dúvidas", "category": "q-a",
     },
     "en": {
         "prefix": "en/", "name": "English", "title": "Python Course",
         "colab": "Open in Colab", "text": "Text", "code": "Code",
         "made_by": "Made by",
+        "language_menu": "Course languages", "sidebar_toggle": "Show or hide the lesson menu",
         "questions": "Questions", "category": "q-a",
         "fallback": "This lesson hasn't been translated yet. You're reading the original in Portuguese.",
         "outdated": "This translation may be outdated.",
@@ -46,6 +49,7 @@ LANGUAGES = {
         "prefix": "es/", "name": "Español", "title": "Curso de Python",
         "colab": "Abrir en Colab", "text": "Texto", "code": "Código",
         "made_by": "Hecho por",
+        "language_menu": "Idiomas del curso", "sidebar_toggle": "Mostrar u ocultar el menú de lecciones",
         "questions": "Preguntas", "category": "q-a",
         "fallback": "Esta lección todavía no se ha traducido. Estás leyendo el original en portugués.",
         "outdated": "Es posible que esta traducción esté desactualizada.",
@@ -56,6 +60,7 @@ SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 HEADING = re.compile(r"^#{1,6}[ \t]+(.+?)\s*$", re.MULTILINE)
 LINK = re.compile(r'(!?\[[^\]\n]*\]\(<?)([^\s)>]+)(>?[^)\n]*\))')
 IMAGE = re.compile(r'''(<img\b[^>]*?\bsrc\s*=\s*["'])([^"']+)(["'])''', re.I)
+MERMAID = re.compile(r"^(`{3,})mermaid[ \t]*$", re.MULTILINE)
 PUBLISHED = (ORIGINAL, "en", "es-419")
 
 
@@ -188,15 +193,6 @@ class CourseBuild:
         self.problem("missing-companion", source_language, path, target)
         return target
 
-    def switcher(self, path):
-        if len(self.languages) < 2:
-            return []
-        return [{
-            "text": LANGUAGES[language]["name"],
-            "href": self.address(language, path),
-            "language": language,
-        } for language in self.languages]
-
     def section_label(self, language, slug):
         title = self.names[language].get(slug, re.sub(r"^\d+-", "", slug).replace("-", " ").title())
         return section_title(slug, title)
@@ -243,6 +239,7 @@ class CourseBuild:
             cell.source = IMAGE.sub(
                 lambda m: m[1] + self.image_target(m[2], source_language, path) + m[3], cell.source
             )
+            cell.source = MERMAID.sub(r"\1{mermaid}", cell.source)
         labels = LANGUAGES[language]
         colab = "https://colab.research.google.com/github/" + REPO + "/blob/main/" + notebook_url(
             source_language, path
@@ -250,9 +247,6 @@ class CourseBuild:
         page = {"title": title}
         metadata = "---\n" + yaml.safe_dump(page, allow_unicode=True) + "---"
         opening = f'[{labels["colab"]}]({colab}){{.btn .btn-primary}}'
-        if options := self.switcher(route(path)):
-            links = " · ".join(f'[{option["text"]}]({option["href"]})' for option in options)
-            opening = f"{links}\n\n{opening}"
         if notice:
             opening += f"\n\n::: {{.callout-note appearance=\"simple\"}}\n{notice}\n:::"
         notebook.cells[:0] = [nbformat.v4.new_markdown_cell(metadata), nbformat.v4.new_markdown_cell(opening)]
@@ -286,17 +280,28 @@ class CourseBuild:
                         notice = labels["fallback"]
                 titles[path] = notebook_title(notebook)
                 self.stage_lesson(project, language, path, deepcopy(notebook), originals, source_language, notice)
+            navbar = {}
+            if len(self.languages) > 1:
+                navbar["right"] = [{
+                    "text": labels["name"], "icon": "translate", "aria-label": labels["language_menu"],
+                    "menu": [{"text": LANGUAGES[locale]["name"], "href": self.address(locale, CURRENT_ROUTE)}
+                             for locale in self.languages],
+                }]
             settings = {
-                "project": {"type": "website", "output-dir": "_site", "resources": ["course-home.js"]},
+                "project": {"type": "website", "output-dir": "_site",
+                            "resources": ["course-home.js", "course-cover.webp", "favicon.png"]},
                 "lang": language,
+                "language": {"toggle-reader-mode": labels["sidebar_toggle"]},
                 "execute": {"enabled": False},
                 "format": {"html": {
-                    "theme": {"dark": ["darkly", "course-dark.scss"], "light": "default"},
+                    "theme": {"dark": ["course-layout.scss", "course-dark.scss"], "light": "course-layout.scss"},
                     "css": "course.css", "html-math-method": "mathml",
                 }},
                 "website": {
                     "title": labels["title"],
-                    "navbar": {},
+                    "favicon": "favicon.png",
+                    "reader-mode": True,
+                    "navbar": navbar,
                     "search": {"location": "navbar", "type": "overlay"},
                     "sidebar": {"style": "docked", "collapse-level": 2,
                                 "contents": self.sidebar(titles, language)},
@@ -312,13 +317,14 @@ class CourseBuild:
             modules = [(self.section_label(language, name), self.address(language, route(path)))
                        for name, path in first_lessons.items()]
             home_content = render_home(
-                language, self.switcher(""), modules, self.projects, GITHUB.rsplit("/", 1)[0],
+                language, modules, self.projects, GITHUB.rsplit("/", 1)[0],
             )
             homepage = f'---\ntitle: {labels["title"]}\n---\n\n```{{=html}}\n{home_content}\n```\n'
             (project / "index.qmd").write_text(homepage, encoding="utf-8")
-            shutil.copyfile(ROOT / "tools/course.css", project / "course.css")
-            shutil.copyfile(ROOT / "tools/course-dark.scss", project / "course-dark.scss")
-            shutil.copyfile(ROOT / "tools/course-home.js", project / "course-home.js")
+            for asset in ("course.css", "course-layout.scss", "course-dark.scss", "course-home.js",
+                          "assets/course-cover.webp", "assets/favicon.png"):
+                source = ROOT / "tools" / asset
+                shutil.copyfile(source, project / source.name)
             command = os.environ.get("QUARTO", "quarto")
             process = subprocess.run(
                 [command, "render"], cwd=project, capture_output=True, text=True,
@@ -335,7 +341,10 @@ class CourseBuild:
                     if document.is_file():
                         content = document.read_text(encoding="utf-8")
                         if SITE_PLACEHOLDER in content:
-                            document.write_text(content.replace(SITE_PLACEHOLDER, ""), encoding="utf-8")
+                            location = document.parent.relative_to(built)
+                            page_route = location.as_posix() + "/" if location.parts else ""
+                            content = content.replace(CURRENT_ROUTE, page_route).replace(SITE_PLACEHOLDER, "")
+                            document.write_text(content, encoding="utf-8")
                 destination = self.output / labels["prefix"]
                 shutil.copytree(built, destination, dirs_exist_ok=True)
 

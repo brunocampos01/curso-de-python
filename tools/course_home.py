@@ -10,6 +10,7 @@ SECTION_ICONS = {
     "01-topicos-avancados": "🔍", "02-armazenamento-de-dados": "💾", "03-iteracoes": "🔄",
     "04-pytest": "🧪", "05-ferramentas-de-sistema": "💻", "06-execucao-paralela": "⚡",
     "07-internet": "🌐", "02-criacionais": "🏗️", "03-estruturais": "🏛️",
+    "08-ecossistema-python": "🧰",
     "04-comportamentais": "🔗", "01-listas-vetores-e-matrizes": "🔲",
     "02-pilhas": "📚", "03-filas": "🚶", "04-arvore-binaria-de-busca": "🌲",
     "05-bibliotecas-python": "📦",
@@ -17,7 +18,8 @@ SECTION_ICONS = {
 
 HOME = {
     "pt-BR": {
-        "languages": "Idiomas do curso", "start": "Comece pelo básico",
+        "start": "Comece pelo básico",
+        "cover_alt": "Ilustração de uma cobra azul e dourada em volta de um caderno de programação",
         "intro": "Aprenda Python com exemplos curtos, saídas salvas e exercícios. Abra as aulas no Colab quando quiser rodar os notebooks.",
         "first_lesson": "Abrir a primeira aula", "modules": "Explore os módulos",
         "demo": "Experimente print()", "name": "Seu nome", "run": "Rodar a simulação",
@@ -26,7 +28,8 @@ HOME = {
         "academic_intro": "Aulas, exercícios e projetos universitários de Bruno Campos.",
     },
     "en": {
-        "languages": "Course languages", "start": "Start with the basics",
+        "start": "Start with the basics",
+        "cover_alt": "Illustration of a blue and gold snake curled around a programming notebook",
         "intro": "Learn Python through short examples, saved outputs, and exercises. Open lessons in Colab whenever you want to run the notebooks.",
         "first_lesson": "Open the first lesson", "modules": "Explore the modules",
         "demo": "Try print()", "name": "Your name", "run": "Run the simulation",
@@ -35,7 +38,8 @@ HOME = {
         "academic_intro": "University coursework, exercises, and projects by Bruno Campos.",
     },
     "es-419": {
-        "languages": "Idiomas del curso", "start": "Empieza por lo básico",
+        "start": "Empieza por lo básico",
+        "cover_alt": "Ilustración de una serpiente azul y dorada alrededor de un cuaderno de programación",
         "intro": "Aprende Python con ejemplos breves, resultados guardados y ejercicios. Abre las lecciones en Colab cuando quieras ejecutar los cuadernos.",
         "first_lesson": "Abrir la primera lección", "modules": "Explora los módulos",
         "demo": "Prueba print()", "name": "Tu nombre", "run": "Ejecutar la simulación",
@@ -51,20 +55,10 @@ def section_title(slug, title):
     return f"{SECTION_ICONS.get(slug, '📂')} {title}"
 
 
-def render_home(language, switcher, modules, projects, author_github):
+def render_home(language, modules, projects, author_github):
     labels = HOME[language]
     first_lesson = escape(modules[0][1])
     parts = ['<div class="course-home">']
-    if switcher:
-        parts.append(f'<nav class="course-languages" aria-label="{labels["languages"]}">')
-        for option in switcher:
-            locale = option["language"]
-            current = ' aria-current="page"' if locale == language else ""
-            parts.append(
-                f'<a href="{escape(option["href"])}" lang="{locale}" hreflang="{locale}"{current}>'
-                f'{escape(option["text"])}</a>'
-            )
-        parts.append("</nav>")
     if "notice" in labels:
         parts.append(f'<p class="course-preview">{labels["notice"]}</p>')
 
@@ -77,6 +71,7 @@ def render_home(language, switcher, modules, projects, author_github):
         <h2 id="course-start-title">{labels["start"]}</h2>
         <p>{labels["intro"]}</p>
         <a class="btn btn-primary" href="{first_lesson}">{labels["first_lesson"]}</a>
+        <img class="course-cover" src="course-cover.webp" width="960" height="640" alt="{labels["cover_alt"]}">
       </section>
       <section class="course-demo" aria-labelledby="course-demo-title">
         <h2 id="course-demo-title">{labels["demo"]}</h2>

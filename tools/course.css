@@ -3,6 +3,39 @@
   --bs-font-monospace: ui-monospace, "Cascadia Mono", "Liberation Mono", monospace;
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
+html:has(body.quarto-dark) {
+  color-scheme: dark;
+}
+
+.quarto-reader-toggle .bi::before {
+  content: "\f45d";
+}
+
+@media (min-width: 992px) {
+  body:has(.quarto-reader-toggle.reader) #quarto-sidebar {
+    display: none;
+  }
+
+  body:has(.quarto-reader-toggle.reader) #quarto-content {
+    display: block;
+  }
+
+  body:has(.quarto-reader-toggle.reader) #quarto-content > main {
+    width: min(70rem, calc(100% - 3rem));
+    margin-inline: auto;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .quarto-reader-toggle {
+    display: none;
+  }
+}
+
 img {
   max-width: 100%;
 }
@@ -34,16 +67,13 @@ img {
   outline-offset: 4px;
 }
 
-.course-languages {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .5rem 1rem;
-  margin-bottom: 1.5rem;
-}
-
-.course-languages [aria-current="page"] {
-  color: inherit;
-  font-weight: 650;
+.course-cover {
+  display: block;
+  width: 100%;
+  max-width: 24rem;
+  height: auto;
+  margin-top: 1.2rem;
+  border-radius: .65rem;
 }
 
 .course-preview {

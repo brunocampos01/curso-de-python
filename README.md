@@ -19,7 +19,7 @@ Feito por [brunocampos01](https://linkedin.com/in/brunocampos01/).
 | Módulo | O que você aprende | Aulas |
 |---|---|---|
 | [Básico](course/pt-BR/01-basico) | introdução, estruturas de decisão e laços, listas, funções, strings, arquivos, dicionários, exceções e conjuntos | 73 |
-| [Avançado](course/pt-BR/02-avancado) | `del` e `is`, módulos, decoradores, armazenamento de dados, iteradores, testes, ferramentas de sistema, execução paralela e internet | 45 |
+| [Avançado](course/pt-BR/02-avancado) | módulos, decoradores, armazenamento, testes, execução paralela, internet e ecossistema Python | 53 |
 | [Orientação a Objeto](course/pt-BR/03-orientacao-a-objeto) | classes, associação, herança, encapsulamento, classes abstratas, sobrecarga de operadores, mixins, metaclasses e descritores | 18 |
 | [Padrões de Projeto](course/pt-BR/04-padroes-de-projeto) | padrões criacionais, estruturais e comportamentais, cada um com teoria e exemplos | 94 |
 | [Estruturas de Dados](course/pt-BR/05-estruturas-de-dados) | listas encadeadas, filas, deques, pilhas, árvores binárias de busca, matrizes e NumPy | 16 |
